@@ -1,328 +1,313 @@
-# KunciTV — Pengunci TV Android Jarak Jauh via Telegram
+<p align="center">
+  <img src="docs/banner.png" width="100%" alt="KunciTV — pengunci TV Android jarak jauh via Telegram">
+</p>
 
-Aplikasi Android TV untuk mengunci layar TV dari jauh lewat bot Telegram — seperti panel
-“BotParental” di contoh, tapi khusus TV dan memakai **Device Owner / kiosk lock** supaya
-anak tidak bisa kabur dengan tombol Home atau mencabut aplikasi.
+<h1 align="center">KunciTV</h1>
 
-Semua kontrol ada di Telegram: kunci, buka, buka 15/30 menit, jeda internet, volume,
-kecerahan, jadwal tidur, blokir aplikasi, dan status TV lengkap.
+<p align="center">
+  <b>Kunci TV Android dari jauh lewat Telegram.</b><br>
+  <sub>Kiosk lock · PIN lokal · timer · jadwal tidur · jeda internet · blokir aplikasi</sub>
+</p>
 
-![Layar kunci](docs/lock-screen.png)
+<p align="center">
+  <a href="https://github.com/Venuz173/KunciTV/actions/workflows/android.yml">
+    <img src="https://github.com/Venuz173/KunciTV/actions/workflows/android.yml/badge.svg?branch=main" alt="Android CI">
+  </a>
+  <img src="https://img.shields.io/badge/Android_TV-5.1%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android TV 5.1+">
+  <img src="https://img.shields.io/badge/Kotlin-1.9.22-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Telegram-Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Bot">
+  <img src="https://img.shields.io/badge/License-MIT-54D08A?style=for-the-badge" alt="MIT License">
+</p>
 
 ---
 
-## Fitur
+## 📺 Apa ini?
 
-| Fitur | Keterangan |
+**KunciTV** adalah aplikasi Android TV untuk orang tua: TV bisa **dikunci penuh dari HP**
+lewat bot Telegram, tanpa perlu berada di rumah.
+
+Layar TV berubah menjadi tampilan kunci dengan jam dan PIN. Anak tidak bisa masuk ke
+YouTube, game, atau aplikasi lain sampai orang tua membukanya — baik lewat Telegram
+maupun PIN di remote.
+
+Kalau TV mendukung **Device Owner**, kunci memakai **kiosk mode**: tombol Home mati dan
+aplikasi tidak bisa dilepas. Kalau tidak, aplikasi tetap bekerja dengan **overlay +
+aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba kabur.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/lock-screen.png" alt="Layar kunci TV" width="100%"><br><sub><b>Layar kunci</b> — jam, PIN, status bot</sub></td>
+    <td width="50%" align="center"><img src="docs/setup.png" alt="Setup di TV" width="100%"><br><sub><b>Setup di TV</b> — token, PIN, pairing, izin</sub></td>
+  </tr>
+</table>
+
+---
+
+## ✨ Kenapa KunciTV?
+
+| | |
 |---|---|
-| 🔒 Kunci sekarang | Layar penuh “TV SEDANG DIKUNCI”, tidak bisa di-Back/Home saat Device Owner aktif |
-| 🔓 Buka kunci | Dari Telegram atau PIN di TV |
-| ⏳ Buka 15 / 30 menit | Terbuka sementara, lalu terkunci otomatis |
-| 📶 Jeda internet | VPN lokal membuang semua trafik aplikasi lain; bot tetap online agar bisa dinyalakan lagi |
-| 🔊 Volume & ☀️ kecerahan | Preset 20/50/80/100% dan 10/45/70/100% |
-| 🌙 Jadwal tidur | Contoh `/jadwal 21:00-06:00` — TV terkunci tiap malam otomatis |
-| 📱 Blokir aplikasi | `/block com.google.android.youtube.tv` — aplikasi langsung ditutup |
-| 📊 Status lengkap | Online, daya, volume, layar, aksesibilitas, overlay, Device Owner, aplikasi yang sedang dibuka, IP, jam |
-| 🛡 Anti-uninstall | Saat Device Owner, aplikasi tidak bisa dilepas dari Setelan |
-| 🔑 PIN lokal | Buka layar kunci dari remote kalau HP tidak ada |
-| 🔗 Pairing aman | Kode 6 angka tampil di TV; bot hanya mau diperintah dari chat yang sudah dipasangkan |
-
-![Layar setup](docs/setup.png)
+| 🔒 **Terkunci beneran** | Layar penuh, Back diblokir, Home dikembalikan ke layar kunci. Kiosk total saat Device Owner aktif. |
+| 📱 **Kontrol dari mana saja** | Bot Telegram long-polling. Tidak perlu IP publik, port forwarding, atau server sendiri. |
+| ⏳ **Timer & jadwal** | “Buka 15 menit”, lalu terkunci otomatis. Jadwal tidur, mis. `21:00–06:00`. |
+| 📶 **Jeda internet** | Semua aplikasi kehilangan internet; bot tetap online agar bisa dinyalakan lagi. |
+| 🚫 **Blokir aplikasi** | `/block com.google.android.youtube.tv` — aplikasi langsung ditutup. |
+| 🔑 **PIN di remote** | Buka TV tanpa HP. Salah 5× → jeda 30 detik. |
+| 🛡 **Anti-uninstall** | Saat Device Owner, KunciTV tidak bisa dilepas dari Setelan. |
+| ♻️ **Tahan reboot** | Bot dan status kunci dipulihkan otomatis setelah TV menyala ulang. |
 
 ---
 
-## Yang dibutuhkan
+## 🚀 Pasang dalam 5 menit
 
-- TV Android / Android TV box dengan **Android 5.1+** (minSdk 23, targetSdk 34).
-- HP dengan Telegram.
-- Koneksi internet di TV.
-- Untuk kunci maksimal: akses **ADB** ke TV (USB atau WiFi). Ini hanya sekali saat pemasangan.
+### 1. Buat bot Telegram
 
-APK siap pasang ada di `dist/KunciTV-1.0.0.apk` (dibuat dengan `scripts/build.ps1`).
+1. Buka **[@BotFather](https://t.me/BotFather)** → `/newbot`.
+2. Salin **token** (`123456789:AAH...`). Token ini dimasukkan ke TV.
 
----
+### 2. Pasang APK
 
-## 1. Buat bot Telegram (2 menit)
+Aktifkan dulu **Opsi Pengembang → Debugging ADB** di TV, lalu:
 
-1. Buka Telegram, cari **@BotFather**.
-2. Kirim `/newbot`, ikuti instruksinya (nama bot + username unik).
-3. Salin **token** yang diberikan, bentuknya seperti `123456789:AAH...`.
-4. (Opsional) Kirim `/setcommands` ke BotFather untuk daftar perintah otomatis:
-
-```
-kunci - Kunci TV sekarang
-buka - Buka kunci
-status - Status lengkap TV
-```
-
-Token ini nanti dimasukkan ke aplikasi di TV.
-
----
-
-## 2. Pasang APK di TV
-
-### Cara A — lewat jaringan (paling praktis)
-
-1. TV → **Setelan → Tentang** → ketuk **Build** 7× sampai muncul “Anda sekarang pengembang”.
-2. TV → **Opsi Pengembang** → aktifkan **Debugging USB / ADB** (dan **Debugging jaringan** bila ada).
-3. Cari **IP TV** di Setelan → Jaringan.
-4. Dari laptop:
-
-```powershell
+```bash
 adb connect 192.168.1.50:5555
-adb install -r dist\KunciTV-1.0.0.apk
+adb install -r KunciTV-1.0.0.apk
 ```
 
-Atau jalankan:
+Atau otomatis (connect + install + Device Owner):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup-tv.ps1 -TvIp 192.168.1.50
 ```
 
-### Cara B — lewat USB
+> APK ada di `dist/` setelah build, atau unduh dari tab **Actions** (artifact
+> `KunciTV-debug-apk`) pada repo ini.
 
-Colok kabel USB (TV mendukung USB debugging), lalu:
+### 3. Device Owner (opsional, kunci maksimal)
 
-```bash
-adb install -r dist/KunciTV-1.0.0.apk
-```
-
-Setelah terpasang, aplikasi **KunciTV** muncul di daftar aplikasi TV.
-
----
-
-## 3. Aktifkan Device Owner (kunci paling kuat)
-
-Device Owner membuat TV benar-benar terkunci: tombol Home diblokir, aplikasi tidak bisa
-dilepas, dan layar kunci tidak bisa ditutup paksa.
-
-**Syarat: TV belum punya akun Google.** Kalau sudah ada akun, lakukan **factory reset**
-dulu (akun akan terhapus), lewati proses tambah akun, lalu ulangi langkah ini.
+TV harus **belum punya akun Google**. Kalau sudah ada, hapus akunnya sementara
+(atau factory reset), lalu:
 
 ```bash
-adb connect 192.168.1.50:5555
 adb shell dpm set-device-owner id.kuncitv.tv/.admin.AdminReceiver
 ```
 
-Cek berhasil:
+Setelah berhasil, akun Google boleh ditambahkan lagi. Cek dengan `adb shell dpm list-owners`.
 
-```bash
-adb shell dpm list-owners
-```
+### 4. Siapkan di TV
 
-Kalau berhasil, di aplikasi TV bagian **4. Device Owner** akan berubah menjadi ✅.
+Buka **KunciTV** → isi token bot → simpan **PIN** → aktifkan:
 
-> Tidak mau factory reset? Lewati langkah ini. Kunci tetap berjalan lewat overlay +
-> aksesibilitas, tapi anak masih bisa mencoba tombol Home atau reboot. Status akan
-> menunjukkan “Belum Device Owner”.
+- ✅ Admin Perangkat
+- ✅ Aksesibilitas **KunciTV — Pengunci Layar**
+- ✅ Overlay
+- ✅ Izin Ubah Setelan
+- ✅ Siapkan Izin VPN (sekali saja)
+- ✅ Izin Notifikasi & Baterai Bebas (opsional)
 
----
+### 5. Hubungkan Telegram
 
-## 4. Siapkan aplikasi di TV
+Kirim ke bot Anda:
 
-Buka **KunciTV** di TV. Panel di layar punya bagian:
-
-1. **Token Bot Telegram** — tempel token dari BotFather, tekan **Simpan & Jalankan Bot**.
-2. **PIN Buka Layar** — isi 4–8 angka, tekan **Simpan PIN** (contoh `2468`).
-3. **Izin di TV** — tekan semuanya sampai ✅:
-   - **Admin Perangkat** → Aktifkan
-   - **Aksesibilitas** → cari **KunciTV — Pengunci Layar** → aktifkan
-   - **Overlay** → izinkan
-   - **Izin Ubah Setelan** → izinkan (untuk kecerahan)
-   - **Izin Notifikasi** (Android 13+)
-   - **Siapkan Izin VPN** (sekali saja, untuk fitur jeda internet)
-   - **Baterai Bebas** (opsional, agar layanan tidak dimatikan sistem)
-4. **Device Owner** — lihat langkah 3.
-5. **Uji Coba** — tekan **Kunci Sekarang** lalu **Buka Kunci**.
-
-Catat **Kode pairing** 6 angka yang tampil di kartu status.
-
----
-
-## 5. Hubungkan Telegram
-
-Dari HP, buka bot yang tadi dibuat, lalu kirim:
-
-```
+```text
 /pair 123456
 ```
 
-(ganti dengan kode di layar TV). Bot akan membalas panel kendali lengkap.
-
-Kalau kode salah, ulangi. Kode hanya tampil di layar TV, jadi orang lain tidak bisa
-membajak bot Anda.
+Ganti `123456` dengan **Kode pairing** yang tampil di TV. Selesai — panel kendali
+langsung muncul.
 
 ---
 
-## Cara pakai sehari-hari
+## 🤖 Perintah Telegram
 
-Buka chat bot, tekan **/start** atau tombol **🔄 Cek Status**. Panel menampilkan kondisi TV
-dan tombol:
+| Perintah | Fungsi |
+|---|---|
+| `/kunci` | Kunci TV sekarang |
+| `/buka` | Buka kunci |
+| `/buka 15` | Buka 15 menit, lalu terkunci lagi |
+| `/status` | Status lengkap TV |
+| `/vol 35` | Atur volume 0–100 |
+| `/cerah 50` | Atur kecerahan 1–100 |
+| `/internet off 30` | Jeda internet 30 menit |
+| `/internet on` | Internet normal |
+| `/pin 2468` | Ganti PIN layar |
+| `/jadwal 21:00-06:00` | Kunci otomatis tiap malam |
+| `/jadwal off` | Matikan jadwal |
+| `/apps` | Daftar aplikasi + nama paket |
+| `/block com.pkg.app` | Blokir aplikasi |
+| `/unblock com.pkg.app` | Buka blokir |
+| `/protect on\|off` | Cegah / izinkan uninstall |
+| `/restart` | Mulai ulang layanan bot |
+| `/unpair` | Lepas TV dari chat |
+| `/lepasowner konfirmasi` | Lepas Device Owner (darurat) |
 
-```
-🔒 Kunci Sekarang      🔓 Buka Kunci
-⏳ Buka 15 Menit       ⏳ Buka 30 Menit
-📶 Jeda Internet 30m   ✅ Internet Normal
-🔊 20% 50% 80% 100%    ☀️ 10% 45% 70% 100%
-🔄 Cek Status          🔑 Ganti PIN
-📱 Aplikasi            🌙 Jadwal
-🌙 Matikan Layar       📺 Bangunkan
-```
-
-### Perintah teks
-
-```
-/kunci                  kunci TV sekarang
-/buka                   buka kunci
-/buka 15                buka 15 menit, lalu terkunci lagi
-/status                 status lengkap
-/vol 35                 volume 35%
-/cerah 50               kecerahan 50%
-/internet off 30        jeda internet 30 menit (bot tetap online)
-/internet on            internet normal
-/pin 2468               ganti PIN layar
-/jadwal 21:00-06:00     kunci otomatis tiap malam
-/jadwal off             matikan jadwal
-/apps                   daftar aplikasi + nama paket
-/block com.pkg.app      blokir aplikasi
-/unblock com.pkg.app    buka blokir
-/protect on|off         cegah/bolehkan aplikasi dilepas
-/restart                mulai ulang layanan bot
-/unpair                 lepaskan TV dari chat ini
-/lepasowner konfirmasi  lepas Device Owner (darurat)
-```
-
-### Kunci dari TV
-
-Saat layar terkunci, tekan angka PIN di remote lalu **OK**. Salah 5× → tunggu 30 detik.
-PIN juga bisa diganti lewat `/pin`.
+Panel juga punya tombol cepat: 🔒 Kunci, 🔓 Buka, ⏳ 15/30 menit, 📶 Jeda Internet,
+🔊 volume, ☀️ kecerahan, 📱 aplikasi, 🌙 jadwal, 📺 bangunkan.
 
 ---
 
-## Cara kerjanya (singkat)
+## 🧠 Cara kerja
 
-- **BotService** — foreground service yang long-polling ke Telegram dan menjalankan
-  pengecekan tiap 2 detik (auto relock, jadwal, batas waktu internet).
-- **LockActivity** — layar kunci penuh. Saat Device Owner, ia masuk **LockTask/kiosk**
-  sehingga Home, Recents, dan notifikasi diblokir.
-- **Accessibility Service** — mengetahui aplikasi yang sedang dibuka (untuk status),
-  mengembalikan layar kunci ke depan, dan menutup aplikasi yang diblokir.
-- **NetGuard VPN** — membuat VPN lokal yang membuang semua paket dari aplikasi lain.
-  Aplikasi KunciTV sendiri dikecualikan, jadi bot tetap bisa dihubungi untuk
-  menyalakan internet kembali. Jeda internet selalu berakhir otomatis.
-- **BootReceiver** — menjalankan bot dan memulihkan status kunci setelah TV menyala ulang.
-- **Device Owner** — mengizinkan kiosk lock, memblokir uninstall, dan memberi hak
-  untuk kembali ke layar kunci dari background.
+```mermaid
+flowchart LR
+    P["📱 HP — Telegram"] -->|perintah| B["🤖 BotService<br/>long polling"]
+    B --> G["Guard<br/>cek tiap 2 detik"]
+    G --> L["🔒 LockActivity<br/>kiosk / overlay"]
+    G --> V["📶 NetGuard VPN<br/>jeda internet"]
+    G --> A["♿ Accessibility<br/>jaga layar kunci"]
+    B --> S["📊 Status<br/>baterai, volume, app"]
+```
 
----
-
-## Troubleshooting
-
-**Bot tidak membalas**
-- Pastikan TV online dan aplikasi menampilkan “Bot: online”.
-- Cek token benar (tidak ada spasi).
-- Coba `/restart` dari chat lain? Tidak bisa — gunakan tombol **Simpan & Jalankan Bot**
-  di TV, atau cabut-colok TV.
-- Jika token baru diganti, chat harus pairing ulang (`/pair KODE`).
-
-**`dpm set-device-owner` gagal**
-- “already some accounts” → factory reset TV, lewati akun Google, ulangi.
-- “Not allowed ... already set” → TV sudah punya device owner lain; factory reset.
-- “device does not have the android.software.device_admin feature” → TV/box ini memang
-  tidak mendukung Device Owner. Gunakan mode overlay + aksesibilitas (tetap bisa
-  mengunci; saat Home ditekan, launcher bisa terlihat sekejap lalu layar kunci kembali).
-  Cek dengan: `adb shell pm list features | findstr device_admin`
-- Pastikan package terpasang: `adb shell pm list packages | findstr kuncitv`.
-
-**Kunci tidak muncul / bisa di-Home**
-- Pastikan **Overlay** dan **Aksesibilitas** aktif.
-- Untuk kunci penuh, aktifkan **Device Owner**.
-- Beberapa TV mematikan aplikasi latar; aktifkan **Baterai Bebas**.
-- Kalau TV tidak mendukung Device Owner, mode overlay tetap bekerja: saat Home
-  ditekan, layar kunci akan muncul kembali dalam ±1 detik (butuh Overlay + Aksesibilitas).
-
-**Fitur jeda internet tidak jalan**
-- Tekan **Siapkan Izin VPN** di aplikasi TV sekali.
-- Beberapa TV tidak punya dukungan VPN; fitur lain tetap jalan.
-
-**Lupa PIN**
-- Buka dari Telegram: `/buka`, lalu set PIN baru: `/pin 1234`.
-- Atau `/lepasowner konfirmasi` (darurat) lalu pasang ulang.
-
-**TV tidak bisa diakses ADB**
-- Nyalakan **Debugging USB/jaringan**, pastikan satu jaringan dengan laptop.
-- Untuk TV tanpa WiFi ADB, gunakan kabel USB A-A / USB debugging.
+- **BotService** — foreground service: polling Telegram + guard loop.
+- **LockActivity** — layar kunci penuh; masuk **LockTask/kiosk** saat Device Owner.
+- **Accessibility** — tahu aplikasi yang sedang dibuka, mengembalikan layar kunci,
+  menutup aplikasi yang diblokir.
+- **NetGuard VPN** — VPN lokal yang membuang paket aplikasi lain. Aplikasi KunciTV
+  dikecualikan agar bot tetap bisa dihubungi. Jeda internet selalu berakhir otomatis.
+- **BootReceiver** — memulihkan bot dan kunci setelah reboot.
 
 ---
 
-## Build dari source
+## 🛡 Device Owner: kenapa perlu hapus akun?
 
-Butuh:
-- JDK 17
-- Android SDK Platform 34 + Build-Tools 34
-- Gradle wrapper sudah disertakan (Gradle 8.9)
+`dpm set-device-owner` adalah perintah Android dengan hak sangat besar. Android hanya
+mengizinkannya pada perangkat **tanpa akun**, untuk mencegah aplikasi membajak TV yang
+sudah dipakai. Ini aturan sistem, bukan permintaan KunciTV.
+
+Kalau TV/box Anda tidak punya fitur `android.software.device_admin`:
+
+```bash
+adb shell pm list features | findstr device_admin
+```
+
+…maka Device Owner tidak bisa diaktifkan. Aplikasi otomatis memakai **mode overlay**:
+kunci tetap berfungsi, hanya tombol Home bisa memperlihatkan launcher sekejap sebelum
+layar kunci kembali.
+
+---
+
+## 🧰 Build sendiri
+
+Prasyarat: **JDK 17**, Android SDK **Platform 34**, Build-Tools 34.
+
+```bash
+# Linux / macOS
+./gradlew :app:assembleDebug
+
+# Windows
+.\gradlew.bat :app:assembleDebug
+```
+
+Atau:
 
 ```powershell
-# Windows
-$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot"
-.\gradlew.bat :app:assembleDebug
-# APK: app\build\outputs\apk\debug\app-debug.apk
-
-# atau otomatis + salin ke dist/
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Release
 ```
 
-`assembleRelease` juga menghasilkan APK yang ditandatangani dengan debug key agar bisa
-langsung di-sideload. Untuk distribusi nyata, ganti `signingConfig` di
-`app/build.gradle.kts` dengan keystore Anda sendiri.
-
-### Struktur
-
-```
-app/src/main/java/id/kuncitv/tv/
-  MainActivity.kt              setup + status di TV
-  LockActivity.kt              layar kunci + PIN + kiosk
-  Prefs.kt                     penyimpanan setelan
-  BootReceiver.kt              autostart setelah reboot
-  VpnConsentActivity.kt        izin VPN sekali
-  core/BotController.kt        perintah & panel Telegram
-  core/TelegramApi.kt          klien Bot API tanpa dependensi
-  core/DeviceControl.kt        kunci, volume, kecerahan, owner
-  core/Guard.kt                auto relock, jadwal, penjaga layar kunci
-  core/Status.kt               teks status TV
-  core/NetGuard.kt             pembatas internet
-  service/BotService.kt        long-polling + guard loop
-  service/NetGuardVpnService.kt
-  access/LockAccessibilityService.kt
-  admin/AdminReceiver.kt
-scripts/
-  build.ps1                    build + salin APK ke dist/
-  setup-tv.ps1                 connect, install, set Device Owner
-  make_icons.ps1               regenerate ikon & banner
-```
+APK release ditandatangani dengan debug key supaya bisa langsung di-sideload. Untuk
+distribusi serius, ganti `signingConfig` di `app/build.gradle.kts` dengan keystore Anda.
 
 ---
 
-## Catatan pengujian
+## ⚠️ Kalau TV menolak instal
 
-- Build debug & release berhasil; `lintDebug` tanpa error.
-- Diuji di emulator **Android TV API 34** (1920×1080): layar setup, kunci layar,
-  buka dengan PIN, penjagaan Home lewat aksesibilitas + guard, blokir aplikasi,
-  VPN pembatas internet (tun0 aktif, aplikasi KunciTV dikecualikan), dan pemulihan
-  kunci setelah reboot.
-- Emulator TV AOSP tidak punya fitur `android.software.device_admin`, jadi jalur
-  Device Owner/kiosk tidak bisa diuji di sana. Di TV yang mendukung fitur tersebut,
-  perintah `dpm set-device-owner` akan mengaktifkan kiosk.
-- Debug build punya broadcast pengujian (`id.kuncitv.tv.DEBUG_*`), tidak ada di release.
+<details>
+<summary><b>“App blocked to protect your device / This app can request access to sensitive data”</b></summary>
+
+Ini **Google Play Protect**, bukan error aplikasi. KunciTV meminta Aksesibilitas,
+Admin Perangkat, Overlay, dan VPN — kombinasi yang memang diawasi ketat.
+
+**Cara 1 — dari dialog:** tekan **More details → Install anyway** (atau
+“Install without scanning”).
+
+**Cara 2 — matikan sementara Play Protect:** Play Store → profil → **Play Protect** →
+ikon gear → matikan **Scan apps with Play Protect** → install → nyalakan lagi.
+
+**Cara 3 — paling disarankan, lewat ADB:**
+
+```bash
+adb connect 192.168.1.50:5555
+adb install -r KunciTV-1.0.0.apk
+```
+
+Kalau muncul `INSTALL_FAILED_VERIFICATION_FAILURE`:
+
+```bash
+adb shell settings put global verifier_verify_adb_installs 0
+```
+
+Setelah install, saat mengaktifkan **Aksesibilitas** Android 13+ mungkin menampilkan
+**“Restricted setting”**. Buka **Setelan → Aplikasi → KunciTV → ⋮ → Allow restricted
+settings**, lalu aktifkan aksesibilitasnya.
+
+</details>
+
+<details>
+<summary><b>Bot tidak membalas</b></summary>
+
+- Pastikan TV online dan aplikasi menampilkan **Bot: online**.
+- Cek token tidak ada spasi / salah salin.
+- Ganti token → chat harus pairing ulang (`/pair KODE`).
+- Coba tombol **Simpan & Jalankan Bot** di TV atau restart TV.
+
+</details>
+
+<details>
+<summary><b>Kunci tidak muncul / bisa di-Home</b></summary>
+
+- Aktifkan **Overlay** dan **Aksesibilitas**.
+- Untuk kunci penuh, aktifkan **Device Owner**.
+- Aktifkan **Baterai Bebas** agar layanan tidak dimatikan sistem.
+- Tanpa Device Owner, Home bisa terlihat sekejap lalu layar kunci kembali (±1 detik).
+
+</details>
+
+<details>
+<summary><b>Fitur jeda internet tidak jalan</b></summary>
+
+- Tekan **Siapkan Izin VPN** di aplikasi TV sekali.
+- Sebagian TV tidak punya dukungan VPN; fitur lain tetap berjalan.
+
+</details>
+
+<details>
+<summary><b>Lupa PIN</b></summary>
+
+Buka dari Telegram `/buka`, lalu set PIN baru `/pin 1234`. Darurat: `/lepasowner konfirmasi`.
+
+</details>
 
 ---
 
-## Catatan keamanan & etika
+## 🔐 Keamanan
 
-- Aplikasi ini untuk **orang tua mengawasi TV milik keluarga**, bukan untuk mengawasi
-  perangkat orang lain tanpa izin.
-- Token bot adalah kunci kontrol. Jangan bagikan screenshot berisi token.
-- PIN disimpan sebagai hash SHA-256 di perangkat.
-- Semua koneksi hanya ke `api.telegram.org`; tidak ada server pihak ketiga.
-- `SYSTEM_ALERT_WINDOW`, aksesibilitas, admin perangkat, dan Device Owner adalah izin
-  sensitif — semuanya hanya dipakai untuk fungsi kunci yang dijelaskan di atas.
+- Token bot = kunci kontrol. Jangan bagikan screenshot berisi token.
+- Bot hanya menerima perintah dari chat yang sudah **pairing** dengan kode 6 angka di TV.
+- PIN disimpan sebagai **hash SHA-256** di perangkat.
+- Hanya terhubung ke `api.telegram.org`; tidak ada server pihak ketiga.
+- Aksesibilitas, admin perangkat, overlay, VPN, dan Device Owner hanya dipakai untuk
+  fungsi kunci yang dijelaskan di atas.
+- Aplikasi ini untuk mengawasi **TV milik keluarga sendiri**, bukan perangkat orang lain.
+
+---
+
+## 🤝 Kontribusi
+
+Pull request dan issue sangat diterima:
+
+```bash
+git checkout -b fitur-baru
+# ...ubah kode...
+git commit -m "Tambah fitur X"
+git push origin fitur-baru
+```
+
+CI akan otomatis build + lint setiap push/PR. Silakan buka **Issue** untuk laporan bug
+atau ide fitur.
+
+---
+
+<p align="center">
+  <sub>Dibuat untuk keluarga yang ingin TV kembali jadi tontonan bersama, bukan layar yang menyala sepanjang malam.</sub><br>
+  <sub><b>KunciTV</b> · MIT License · 2026</sub>
+</p>
