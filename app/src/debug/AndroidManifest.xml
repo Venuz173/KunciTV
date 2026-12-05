@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug-only test hooks (never included in release builds). -->
+    <application>
+        <receiver
+            android:name=".debug.DebugReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="id.kuncitv.tv.DEBUG_LOCK" />
+                <action android:name="id.kuncitv.tv.DEBUG_UNLOCK" />
+                <action android:name="id.kuncitv.tv.DEBUG_PIN" />
+                <action android:name="id.kuncitv.tv.DEBUG_TOKEN" />
+                <action android:name="id.kuncitv.tv.DEBUG_REFRESH" />
+                <action android:name="id.kuncitv.tv.DEBUG_BLOCK" />
+                <action android:name="id.kuncitv.tv.DEBUG_CLEAR_BLOCK" />
+                <action android:name="id.kuncitv.tv.DEBUG_NET" />
+                <action android:name="id.kuncitv.tv.DEBUG_NET_STOP" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
