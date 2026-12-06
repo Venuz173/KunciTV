@@ -228,6 +228,12 @@ object Status {
         sb.append("👑 Device Owner: ").append(if (isDeviceOwner(ctx)) "✅ Aktif" else "❌ Belum").append("\n")
         sb.append("🛡 Admin: ").append(yes(isAdminActive(ctx))).append("\n")
         sb.append("📱 Sedang dibuka: ").append(appLabel(ctx, Prefs.lastForeground)).append("\n")
+        if (Prefs.parentName.isNotBlank()) {
+            sb.append("👤 Orang Tua: ").append(Prefs.parentName).append("\n")
+        }
+        if (Prefs.parentMessage.isNotBlank()) {
+            sb.append("💬 Pesan Kunci: ").append(Prefs.parentMessage).append("\n")
+        }
         sb.append("📶 IP TV: ").append(localIp()).append("\n")
         sb.append("🕒 Jam TV: ").append(timeFmt.format(Date())).append("\n")
         sb.append("🧩 Versi: ").append(BuildConfig.VERSION_NAME)

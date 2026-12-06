@@ -15,12 +15,15 @@ object BotController {
     private const val HELP = "📖 Perintah KunciTV\n\n" +
         "🔒 /kunci — kunci TV sekarang\n" +
         "🔓 /buka — buka kunci\n" +
-        "⏳ /buka 15 — buka 15 menit (lalu terkunci sendiri)\n" +
+        "⏳ /buka 30 — buka 30 menit (lalu terkunci sendiri)\n" +
+        "⏳ /buka 60 — buka 60 menit (lalu terkunci sendiri)\n" +
         "📊 /status — status lengkap TV\n" +
         "🔊 /vol 30 — atur volume 0–100\n" +
         "☀️ /cerah 50 — atur kecerahan 1–100\n" +
         "🌐 /internet off 30 — jeda internet 30 menit\n" +
         "🌐 /internet on — internet normal\n" +
+        "👤 /ortu Ayah — atur nama orang tua\n" +
+        "💬 /pesan Waktunya tidur ya — pesan saat TV terkunci\n" +
         "🔑 /pin 2468 — ganti PIN buka layar\n" +
         "🌙 /jadwal 21:00-06:00 — kunci otomatis tiap malam\n" +
         "🌙 /jadwal off — matikan jadwal\n" +
@@ -28,6 +31,7 @@ object BotController {
         "🚫 /block NAMA.PAKET — blokir aplikasi\n" +
         "✅ /unblock NAMA.PAKET — buka blokir\n" +
         "🛡 /protect on|off — cegah aplikasi dilepas\n" +
+        "⬆️ /update — cek pembaruan KunciTV\n" +
         "🔄 /restart — mulai ulang layanan bot\n" +
         "🔗 /unpair — lepaskan TV ini dari bot\n" +
         "👑 /lepasowner konfirmasi — lepas Device Owner (darurat)\n"
@@ -40,8 +44,8 @@ object BotController {
                 TgButton("🔓 Buka Kunci", "unlock")
             ),
             listOf(
-                TgButton("⏳ Buka 15 Menit", "u15"),
-                TgButton("⏳ Buka 30 Menit", "u30")
+                TgButton("⏳ Buka 30 Menit", "u30"),
+                TgButton("⏳ Buka 60 Menit", "u60")
             ),
             listOf(
                 TgButton("📶 Jeda Internet 30m", "net30"),
@@ -101,7 +105,8 @@ object BotController {
             "help", "bantuan" -> api.sendMessage(chatId, HELP)
 
             "lock", "kunci" -> {
-                DeviceControl.lock(ctx, "TV dikunci oleh orang tua.")
+                val by = Prefs.parentName.ifBlank { "orang tua" }
+                DeviceControl.lock(ctx, "TV dikunci oleh $by.")
                 replyPanel(ctx, api, chatId, "🔒 TV dikunci sekarang.")
             }
 
@@ -217,6 +222,59 @@ object BotController {
 
             "apps", "aplikasi" -> sendApps(ctx, chatId)
 
+            "ortu", "nama" -> {
+                val name = text.substringAfter(' ', "").trim()
+                if (name.isEmpty()) {
+                    val cur = Prefs.parentName.ifBlank { "(belum diatur)" }
+                    api.sendMessage(
+                        chatId,
+                        "👤 Nama orang tua saat ini: $cur\n\nAtur: /ortu Ayah\nHapus: /ortu off"
+                    )
+                } else if (name.equals("off", ignoreCase = true) || name == "-") {
+                    Prefs.parentName = ""
+                    replyPanel(ctx, api, chatId, "👤 Nama orang tua dihapus.")
+                } else {
+                    Prefs.parentName = name.take(40)
+                    replyPanel(ctx, api, chatId, "👤 Nama orang tua diatur ke: ${Prefs.parentName}")
+                }
+            }
+
+            "pesan", "msg" -> {
+                val msg = text.substringAfter(' ', "").trim()
+                if (msg.isEmpty()) {
+                    val cur = Prefs.parentMessage.ifBlank { "(belum diatur)" }
+                    api.sendMessage(
+                        chatId,
+                        "💬 Pesan layar kunci saat ini:\n$cur\n\nAtur: /pesan Waktunya belajar ya Nak\nHapus: /pesan off"
+                    )
+                } else if (msg.equals("off", ignoreCase = true) || msg == "-") {
+                    Prefs.parentMessage = ""
+                    replyPanel(ctx, api, chatId, "💬 Pesan layar kunci dihapus.")
+                } else {
+                    Prefs.parentMessage = msg.take(180)
+                    replyPanel(ctx, api, chatId, "💬 Pesan layar kunci disimpan:\n\"${Prefs.parentMessage}\"")
+                }
+            }
+
+            "update", "cekupdate" -> {
+                val res = UpdateChecker.check()
+                val reply = res.fold(
+                    onSuccess = { info ->
+                        if (info.hasUpdate) {
+                            val link = info.apkUrl ?: info.releaseUrl
+                            "⬆️ Pembaruan tersedia: v${info.latestVersion} (sekarang v${info.currentVersion})\n\n" +
+                                "Unduh APK: $link\nAtau tekan tombol Cek Update di aplikasi KunciTV di TV."
+                        } else {
+                            "✅ KunciTV sudah versi terbaru (v${info.currentVersion})."
+                        }
+                    },
+                    onFailure = { err ->
+                        "⚠️ Gagal memeriksa pembaruan: ${err.message ?: "periksa koneksi internet"}"
+                    }
+                )
+                api.sendMessage(chatId, reply)
+            }
+
             "id" -> api.sendMessage(chatId, "Chat ID: $chatId")
 
             "protect" -> {
@@ -326,7 +384,8 @@ object BotController {
         return try {
             when {
                 data == "lock" -> {
-                    DeviceControl.lock(ctx, "TV dikunci oleh orang tua.")
+                    val by = Prefs.parentName.ifBlank { "orang tua" }
+                    DeviceControl.lock(ctx, "TV dikunci oleh $by.")
                     "🔒 TV dikunci"
                 }
                 data == "unlock" -> {
@@ -340,6 +399,10 @@ object BotController {
                 data == "u30" -> {
                     DeviceControl.unlock(ctx, 30)
                     "⏳ Terbuka 30 menit"
+                }
+                data == "u60" -> {
+                    DeviceControl.unlock(ctx, 60)
+                    "⏳ Terbuka 60 menit"
                 }
                 data == "net30" -> {
                     if (NetGuard.start(ctx, 30)) "📶 Internet dijeda 30 menit"

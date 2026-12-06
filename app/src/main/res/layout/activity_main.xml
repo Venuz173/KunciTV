@@ -67,7 +67,7 @@
                     android:paddingRight="14dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="v1.0.2"
+                    android:text="v1.1.0"
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -137,6 +137,31 @@
                     android:text="Memuat status…"
                     android:textColor="@color/text"
                     android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnCheckUpdate"
+                        style="@style/TvButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Cek Update" />
+
+                    <TextView
+                        android:id="@+id/tvUpdateStatus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:text="Periksa versi terbaru KunciTV dari GitHub."
+                        android:textColor="@color/muted"
+                        android:textSize="13sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 1. TOKEN -->
@@ -223,12 +248,55 @@
                     android:text="Simpan PIN" />
             </LinearLayout>
 
-            <!-- 3. IZIN -->
+            <!-- 3. PROFIL & PESAN ORANG TUA -->
             <TextView
                 style="@style/SectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="3. Izin di TV (wajib)" />
+                android:text="3. Nama &amp; Pesan Orang Tua" />
+
+            <TextView
+                style="@style/BodyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Nama orang tua dan pesan ini akan ditampilkan di layar kunci TV. Bisa juga diubah dari Telegram lewat /ortu dan /pesan." />
+
+            <EditText
+                android:id="@+id/etParentName"
+                style="@style/TvInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Nama orang tua, mis. Ayah / Bunda"
+                android:inputType="textPersonName"
+                android:maxLength="40"
+                android:maxLines="1" />
+
+            <EditText
+                android:id="@+id/etParentMessage"
+                style="@style/TvInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Pesan saat TV terkunci, mis. Waktunya belajar dan tidur ya."
+                android:inputType="textCapSentences"
+                android:maxLength="180"
+                android:maxLines="2" />
+
+            <Button
+                android:id="@+id/btnSaveParent"
+                style="@style/TvButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Simpan Nama &amp; Pesan" />
+
+            <!-- 4. IZIN -->
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="4. Izin di TV (wajib)" />
 
             <TextView
                 android:id="@+id/tvPermStatus"
@@ -311,12 +379,12 @@
                 android:layout_marginTop="8dp"
                 android:text="Siapkan Izin VPN (fitur jeda internet)" />
 
-            <!-- 4. DEVICE OWNER -->
+            <!-- 5. DEVICE OWNER -->
             <TextView
                 style="@style/SectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="4. Device Owner (kunci paling kuat)" />
+                android:text="5. Device Owner (kunci paling kuat)" />
 
             <TextView
                 android:id="@+id/tvOwner"
@@ -333,12 +401,12 @@
                 android:layout_marginTop="10dp"
                 android:text="Cara Aktifkan Device Owner" />
 
-            <!-- 5. AKSI -->
+            <!-- 6. AKSI -->
             <TextView
                 style="@style/SectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="5. Uji Coba" />
+                android:text="6. Uji Coba" />
 
             <LinearLayout
                 android:layout_width="match_parent"

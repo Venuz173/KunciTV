@@ -89,6 +89,15 @@ object Prefs {
         get() = p().getString("lock_reason", "Waktu menonton sudah habis.").orEmpty()
         set(v) = p().edit().putString("lock_reason", v).apply()
 
+    // ---------- Parent profile & lock message ----------
+    var parentName: String
+        get() = p().getString("parent_name", "").orEmpty()
+        set(v) = p().edit().putString("parent_name", v.trim()).apply()
+
+    var parentMessage: String
+        get() = p().getString("parent_message", "").orEmpty()
+        set(v) = p().edit().putString("parent_message", v.trim()).apply()
+
     // ---------- Schedule ----------
     var scheduleEnabled: Boolean
         get() = p().getBoolean("sched_on", false)

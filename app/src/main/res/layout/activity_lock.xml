@@ -23,10 +23,10 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
-        android:paddingLeft="24dp"
-        android:paddingRight="24dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:paddingLeft="28dp"
+        android:paddingRight="28dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
 
         <TextClock
             android:id="@+id/clock"
@@ -36,7 +36,7 @@
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
             android:textColor="@color/text"
-            android:textSize="54sp" />
+            android:textSize="48sp" />
 
         <TextView
             android:id="@+id/tvDate"
@@ -49,39 +49,77 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:letterSpacing="0.16"
             android:text="TV SEDANG DIKUNCI"
             android:textColor="@color/accent"
-            android:textSize="19sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvLockInfo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:text="Waktu menonton sudah habis."
             android:textColor="@color/muted"
             android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/llParentMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/card_bg"
+            android:gravity="center_horizontal"
+            android:maxWidth="520dp"
+            android:orientation="vertical"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvParentHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pesan Orang Tua"
+                android:textColor="@color/accent"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvParentMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:maxWidth="480dp"
+                android:text=""
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvPinDots"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:letterSpacing="0.35"
             android:text="○ ○ ○ ○"
             android:textColor="@color/accent"
-            android:textSize="22sp" />
+            android:textSize="20sp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:background="@drawable/card_bg"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="8dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -91,27 +129,27 @@
                 <Button
                     android:id="@+id/btn1"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="1"
                     android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/btn2"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="2"
                     android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/btn3"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="3"
                     android:textSize="18sp" />
             </LinearLayout>
@@ -124,27 +162,27 @@
                 <Button
                     android:id="@+id/btn4"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="4"
                     android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/btn5"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="5"
                     android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/btn6"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="6"
                     android:textSize="18sp" />
             </LinearLayout>
@@ -157,27 +195,27 @@
                 <Button
                     android:id="@+id/btn7"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="7"
                     android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/btn8"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="8"
                     android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/btn9"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="9"
                     android:textSize="18sp" />
             </LinearLayout>
@@ -190,27 +228,27 @@
                 <Button
                     android:id="@+id/btnDel"
                     style="@style/TvButtonRed"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="HAPUS"
                     android:textSize="12sp" />
 
                 <Button
                     android:id="@+id/btn0"
                     style="@style/TvButton"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="0"
                     android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/btnOk"
                     style="@style/TvButtonAccent"
-                    android:layout_width="82dp"
-                    android:layout_height="44dp"
-                    android:layout_margin="4dp"
+                    android:layout_width="80dp"
+                    android:layout_height="42dp"
+                    android:layout_margin="3dp"
                     android:text="OK"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -220,7 +258,7 @@
             android:id="@+id/tvHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="Masukkan PIN, atau buka dari HP lewat Telegram."
             android:textColor="@color/muted"

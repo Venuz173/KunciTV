@@ -18,6 +18,8 @@ import android.widget.TextView
 import android.widget.Toast
 import id.kuncitv.tv.core.DeviceControl
 import id.kuncitv.tv.core.Status
+import id.kuncitv.tv.core.UpdateChecker
+import id.kuncitv.tv.core.UpdateInfo
 import id.kuncitv.tv.service.BotService
 
 class MainActivity : Activity() {
@@ -28,8 +30,15 @@ class MainActivity : Activity() {
     private lateinit var tvOwner: TextView
     private lateinit var tvLog: TextView
     private lateinit var tvVersion: TextView
+    private lateinit var tvUpdateStatus: TextView
+    private lateinit var btnCheckUpdate: Button
     private lateinit var etToken: EditText
     private lateinit var etPin: EditText
+    private lateinit var etParentName: EditText
+    private lateinit var etParentMessage: EditText
+
+    @Volatile
+    private var checkingUpdate = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
@@ -48,6 +57,8 @@ class MainActivity : Activity() {
         bind()
         wire()
 
+        etParentName.setText(Prefs.parentName)
+        etParentMessage.setText(Prefs.parentMessage)
         tvPairing.requestFocus()
 
         tvPairing.setOnClickListener {
@@ -95,11 +106,16 @@ class MainActivity : Activity() {
         tvOwner = findViewById(R.id.tvOwner)
         tvLog = findViewById(R.id.tvLog)
         tvVersion = findViewById(R.id.tvVersion)
+        tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
         etToken = findViewById(R.id.etToken)
         etPin = findViewById(R.id.etPin)
+        etParentName = findViewById(R.id.etParentName)
+        etParentMessage = findViewById(R.id.etParentMessage)
     }
 
     private fun wire() {
+        btnCheckUpdate.setOnClickListener { checkForUpdates() }
         findViewById<Button>(R.id.btnSaveToken).setOnClickListener { saveToken() }
         findViewById<Button>(R.id.btnStop).setOnClickListener {
             Prefs.botEnabled = false
@@ -108,6 +124,7 @@ class MainActivity : Activity() {
             refreshUi()
         }
         findViewById<Button>(R.id.btnSavePin).setOnClickListener { savePin() }
+        findViewById<Button>(R.id.btnSaveParent).setOnClickListener { saveParentProfile() }
 
         findViewById<Button>(R.id.btnAdmin).setOnClickListener {
             openSafely(DeviceControl.addAdminIntent(this), "Admin perangkat")
@@ -119,7 +136,7 @@ class MainActivity : Activity() {
             openSafely(DeviceControl.overlayIntent(this), "Izin overlay")
         }
         findViewById<Button>(R.id.btnWrite).setOnClickListener {
-            openSafely(DeviceControl.writeSettingsIntent(this), "Izin ubah setelan")
+            openWriteSettings()
         }
         findViewById<Button>(R.id.btnNotif).setOnClickListener { requestNotificationPermissionIfNeeded() }
         findViewById<Button>(R.id.btnBattery).setOnClickListener {
@@ -138,7 +155,8 @@ class MainActivity : Activity() {
             if (!Status.canDrawOverlays(this) && !Status.isDeviceOwner(this)) {
                 toast("Izinkan overlay dulu supaya layar kunci bisa muncul di atas aplikasi lain.")
             }
-            DeviceControl.lock(this, "TV dikunci oleh orang tua.")
+            val by = Prefs.parentName.ifBlank { "orang tua" }
+            DeviceControl.lock(this, "TV dikunci oleh $by.")
             refreshUi()
         }
         findViewById<Button>(R.id.btnUnlock).setOnClickListener {
@@ -186,6 +204,147 @@ class MainActivity : Activity() {
         etPin.setText("")
         toast("PIN layar TV disimpan.")
         refreshUi()
+    }
+
+    private fun saveParentProfile() {
+        Prefs.parentName = etParentName.text.toString().trim().take(40)
+        Prefs.parentMessage = etParentMessage.text.toString().trim().take(180)
+        toast("Nama & pesan orang tua disimpan.")
+        refreshUi()
+    }
+
+    private fun openWriteSettings() {
+        val candidates = listOf(
+            DeviceControl.writeSettingsIntent(this),
+            Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
+        )
+        for (intent in candidates) {
+            try {
+                startActivity(intent)
+                return
+            } catch (ignored: Throwable) {
+                // try next
+            }
+        }
+        showWriteSettingsHelp()
+    }
+
+    private fun showWriteSettingsHelp() {
+        val text = """
+            Firmware Android TV ini tidak menyediakan halaman "Izin Ubah Setelan".
+
+            Izin ini hanya dipakai untuk fitur atur kecerahan layar (/cerah). Fitur kunci layar, PIN, bot Telegram, volume, jadwal, dan jeda internet tetap berjalan normal tanpa izin ini.
+
+            Kalau tetap ingin mengaktifkannya, jalankan perintah ini lewat ADB:
+
+               adb shell appops set $packageName WRITE_SETTINGS allow
+        """.trimIndent()
+
+        AlertDialog.Builder(this)
+            .setTitle("Izin Ubah Setelan di Android TV")
+            .setMessage(text)
+            .setPositiveButton("Tutup", null)
+            .setNeutralButton("Buka Info Aplikasi") { _, _ ->
+                openSafely(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
+                    "Info aplikasi"
+                )
+            }
+            .show()
+    }
+
+    private fun checkForUpdates() {
+        if (checkingUpdate) return
+        checkingUpdate = true
+        btnCheckUpdate.isEnabled = false
+        tvUpdateStatus.text = "Memeriksa pembaruan dari GitHub…"
+
+        Thread({
+            val res = UpdateChecker.check()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                checkingUpdate = false
+                btnCheckUpdate.isEnabled = true
+                res.fold(
+                    onSuccess = { info ->
+                        if (info.hasUpdate) {
+                            tvUpdateStatus.text = "Versi baru tersedia: v${info.latestVersion}"
+                            showUpdateDialog(info)
+                        } else {
+                            tvUpdateStatus.text = "Sudah versi terbaru (v${info.currentVersion})."
+                            toast("KunciTV sudah versi terbaru (v${info.currentVersion}).")
+                        }
+                    },
+                    onFailure = { err ->
+                        val reason = err.message ?: "periksa koneksi internet TV"
+                        tvUpdateStatus.text = "Gagal cek update: $reason"
+                        toast("Gagal memeriksa pembaruan: $reason")
+                    }
+                )
+            }
+        }, "kuncitv-update-check").start()
+    }
+
+    private fun showUpdateDialog(info: UpdateInfo) {
+        val notes = info.notes.take(450).ifBlank { "Pembaruan fitur dan perbaikan bug." }
+        val msg = "Versi terpasang: v${info.currentVersion}\n" +
+            "Versi terbaru: v${info.latestVersion}\n\n" +
+            "$notes\n\n" +
+            "Rilis: ${info.releaseUrl}"
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle("Pembaruan KunciTV v${info.latestVersion}")
+            .setMessage(msg)
+            .setNegativeButton("Nanti", null)
+
+        val apkUrl = info.apkUrl
+        if (!apkUrl.isNullOrBlank()) {
+            builder.setPositiveButton("Unduh & Pasang") { _, _ ->
+                downloadAndInstall(apkUrl, info.apkName ?: "KunciTV-${info.latestVersion}.apk")
+            }
+        }
+        builder.show()
+    }
+
+    private fun downloadAndInstall(apkUrl: String, apkName: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                )
+                toast("Aktifkan izin pasang aplikasi untuk KunciTV, lalu tekan Cek Update lagi.")
+                return
+            } catch (ignored: Throwable) {
+                // Some TV firmwares omit this settings screen; proceed to download and let installer handle it.
+            }
+        }
+
+        btnCheckUpdate.isEnabled = false
+        tvUpdateStatus.text = "Mengunduh $apkName…"
+
+        Thread({
+            val res = UpdateChecker.downloadApk(this, apkUrl, apkName)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                btnCheckUpdate.isEnabled = true
+                res.fold(
+                    onSuccess = { file ->
+                        tvUpdateStatus.text = "APK selesai diunduh. Membuka pemasang…"
+                        try {
+                            startActivity(UpdateChecker.buildInstallIntent(this, file))
+                        } catch (t: Throwable) {
+                            tvUpdateStatus.text = "Tidak bisa membuka pemasang otomatis. Unduh dari GitHub Releases."
+                            toast("Gagal membuka pemasang APK di TV ini: ${t.message}")
+                        }
+                    },
+                    onFailure = { err ->
+                        val reason = err.message ?: "gagal mengunduh"
+                        tvUpdateStatus.text = "Unduh gagal: $reason"
+                        toast("Gagal mengunduh update: $reason")
+                    }
+                )
+            }
+        }, "kuncitv-update-dl").start()
     }
 
     private fun refreshUi() {

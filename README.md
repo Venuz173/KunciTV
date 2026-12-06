@@ -70,13 +70,13 @@ aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba kabur.
 
 ### 2. Unduh & Pasang APK
 
-Unduh file **`KunciTV-1.0.2.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
+Unduh file **`KunciTV-1.1.0.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
 
 Aktifkan dulu **Opsi Pengembang → Debugging ADB** di TV, lalu:
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.0.2.apk
+adb install -r KunciTV-1.1.0.apk
 ```
 
 Atau otomatis (connect + install + Device Owner):
@@ -129,12 +129,15 @@ langsung muncul.
 |---|---|
 | `/kunci` | Kunci TV sekarang |
 | `/buka` | Buka kunci |
-| `/buka 15` | Buka 15 menit, lalu terkunci lagi |
+| `/buka 30` | Buka 30 menit, lalu terkunci lagi |
+| `/buka 60` | Buka 60 menit, lalu terkunci lagi |
 | `/status` | Status lengkap TV |
 | `/vol 35` | Atur volume 0–100 |
 | `/cerah 50` | Atur kecerahan 1–100 |
 | `/internet off 30` | Jeda internet 30 menit |
 | `/internet on` | Internet normal |
+| `/ortu Ayah` | Atur nama orang tua di layar kunci |
+| `/pesan Waktunya tidur` | Atur pesan orang tua saat TV terkunci |
 | `/pin 2468` | Ganti PIN layar |
 | `/jadwal 21:00-06:00` | Kunci otomatis tiap malam |
 | `/jadwal off` | Matikan jadwal |
@@ -142,11 +145,12 @@ langsung muncul.
 | `/block com.pkg.app` | Blokir aplikasi |
 | `/unblock com.pkg.app` | Buka blokir |
 | `/protect on\|off` | Cegah / izinkan uninstall |
+| `/update` | Cek versi terbaru KunciTV |
 | `/restart` | Mulai ulang layanan bot |
 | `/unpair` | Lepas TV dari chat |
 | `/lepasowner konfirmasi` | Lepas Device Owner (darurat) |
 
-Panel juga punya tombol cepat: 🔒 Kunci, 🔓 Buka, ⏳ 15/30 menit, 📶 Jeda Internet,
+Panel juga punya tombol cepat: 🔒 Kunci, 🔓 Buka, ⏳ 30/60 menit, 📶 Jeda Internet,
 🔊 volume, ☀️ kecerahan, 📱 aplikasi, 🌙 jadwal, 📺 bangunkan.
 
 ---

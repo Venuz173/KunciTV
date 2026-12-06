@@ -54,6 +54,9 @@ class LockActivity : Activity() {
     private lateinit var tvHint: TextView
     private lateinit var tvBadge: TextView
     private lateinit var tvDate: TextView
+    private lateinit var llParentMessage: View
+    private lateinit var tvParentHeader: TextView
+    private lateinit var tvParentMessage: TextView
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -87,6 +90,9 @@ class LockActivity : Activity() {
         tvHint = findViewById(R.id.tvHint)
         tvBadge = findViewById(R.id.tvBotBadge)
         tvDate = findViewById(R.id.tvDate)
+        llParentMessage = findViewById(R.id.llParentMessage)
+        tvParentHeader = findViewById(R.id.tvParentHeader)
+        tvParentMessage = findViewById(R.id.tvParentMessage)
 
         bindDigits()
 
@@ -256,10 +262,20 @@ class LockActivity : Activity() {
         tvDate.text = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("id", "ID")).format(Date())
 
         val until = Prefs.lockUntil
-        tvInfo.text = if (until > System.currentTimeMillis()) {
-            "Terkunci sampai ${Status.fmtTime(until)}"
+        val parentName = Prefs.parentName
+        tvInfo.text = when {
+            until > System.currentTimeMillis() -> "Terkunci sampai ${Status.fmtTime(until)}"
+            parentName.isNotBlank() && Prefs.lockSource == "manual" -> "TV dikunci oleh $parentName."
+            else -> Prefs.lockReason
+        }
+
+        val parentMsg = Prefs.parentMessage
+        if (parentMsg.isNotBlank()) {
+            tvParentHeader.text = if (parentName.isNotBlank()) "Pesan dari $parentName" else "Pesan Orang Tua"
+            tvParentMessage.text = parentMsg
+            llParentMessage.visibility = View.VISIBLE
         } else {
-            Prefs.lockReason
+            llParentMessage.visibility = View.GONE
         }
 
         tvBadge.text = when {
