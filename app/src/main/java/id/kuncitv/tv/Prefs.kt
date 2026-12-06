@@ -15,6 +15,14 @@ object Prefs {
     fun init(ctx: Context) {
         if (!::sp.isInitialized) {
             sp = ctx.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+            if (pinHash.isEmpty()) {
+                setPin(DEFAULT_PIN)
+            }
+            // Migrate legacy single chat_id into paired_chat_ids set
+            val legacy = sp.getLong("chat_id", 0L)
+            if (legacy != 0L && !isPaired(legacy)) {
+                addPairedChat(legacy)
+            }
         }
     }
 
@@ -29,8 +37,59 @@ object Prefs {
         set(v) = p().edit().putString("bot_token", v.trim()).apply()
 
     var chatId: Long
-        get() = p().getLong("chat_id", 0L)
-        set(v) = p().edit().putLong("chat_id", v).apply()
+        get() = pairedChatIds.firstOrNull() ?: p().getLong("chat_id", 0L)
+        set(v) {
+            if (v == 0L) {
+                clearPairedChats()
+            } else {
+                addPairedChat(v)
+            }
+        }
+
+    val pairedChatIds: Set<Long>
+        get() {
+            val raw = p().getStringSet("paired_chat_ids", emptySet()) ?: emptySet()
+            val out = LinkedHashSet<Long>()
+            for (s in raw) s.toLongOrNull()?.let { if (it != 0L) out.add(it) }
+            val legacy = p().getLong("chat_id", 0L)
+            if (legacy != 0L) out.add(legacy)
+            return out
+        }
+
+    fun hasPairedChats(): Boolean = pairedChatIds.isNotEmpty()
+
+    fun isPaired(id: Long): Boolean = id != 0L && id in pairedChatIds
+
+    fun addPairedChat(id: Long) {
+        if (id == 0L) return
+        val set = pairedChatIds.map { it.toString() }.toMutableSet()
+        set.add(id.toString())
+        p().edit()
+            .putStringSet("paired_chat_ids", set)
+            .putLong("chat_id", id)
+            .apply()
+    }
+
+    fun removePairedChat(id: Long) {
+        val remaining = pairedChatIds.filter { it != id }
+        p().edit()
+            .putStringSet("paired_chat_ids", remaining.map { it.toString() }.toSet())
+            .putLong("chat_id", remaining.firstOrNull() ?: 0L)
+            .apply()
+    }
+
+    fun clearPairedChats() {
+        p().edit()
+            .remove("paired_chat_ids")
+            .putLong("chat_id", 0L)
+            .apply()
+    }
+
+    fun rotatePairingCode(): String {
+        val code = (100000..999999).random().toString()
+        pairingCode = code
+        return code
+    }
 
     var updateOffset: Long
         get() = p().getLong("update_offset", 0L)
@@ -59,17 +118,24 @@ object Prefs {
     }
 
     // ---------- PIN ----------
+    const val DEFAULT_PIN = "0000"
+
     var pinHash: String
         get() = p().getString("pin_hash", "").orEmpty()
         private set(v) = p().edit().putString("pin_hash", v).apply()
 
-    fun hasPin(): Boolean = pinHash.isNotEmpty()
+    fun hasPin(): Boolean = true
+
+    fun isDefaultPin(): Boolean = pinHash.isEmpty() || pinHash == sha256(DEFAULT_PIN)
 
     fun setPin(pin: String) {
         pinHash = sha256(pin)
     }
 
-    fun checkPin(pin: String): Boolean = pinHash.isNotEmpty() && pinHash == sha256(pin)
+    fun checkPin(pin: String): Boolean {
+        val stored = pinHash
+        return if (stored.isEmpty()) pin == DEFAULT_PIN else stored == sha256(pin)
+    }
 
     // ---------- Lock ----------
     var locked: Boolean

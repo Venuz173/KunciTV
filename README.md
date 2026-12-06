@@ -49,7 +49,8 @@ aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba keluar.
 | **Timer & jadwal tidur** | Tombol cepat **Buka 30 / 60 menit** lalu terkunci otomatis, serta jadwal harian mis. `21:00-06:00`. |
 | **Jeda internet (VPN lokal)** | Memutus internet aplikasi lain sementara bot tetap online agar bisa dinormalkan lagi kapan saja. |
 | **Blokir aplikasi** | `/block com.google.android.youtube.tv` untuk langsung menutup aplikasi tertentu saat dibuka. |
-| **PIN di remote** | Buka TV tanpa HP memakai D-pad atau tombol angka remote. Salah 5x, jeda 30 detik. |
+| **PIN di remote** | Buka TV tanpa HP memakai D-pad atau tombol angka remote (PIN default awal `0000`). Salah 5x, jeda 30 detik. |
+| **Multi-akun Telegram** | Bisa dihubungkan ke 2 akun atau lebih (mis. Ibu & Bapak) memakai `/pair KODE` yang sama. |
 | **Cek update di aplikasi** | Periksa versi terbaru dari GitHub Releases dan unduh/pasang APK langsung dari TV (atau `/update`). |
 | **Anti-uninstall & tahan reboot** | Saat Device Owner, KunciTV tidak bisa dilepas dari Setelan. Bot & status kunci pulih otomatis setelah reboot. |
 
@@ -64,13 +65,13 @@ aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba keluar.
 
 ### 2. Unduh & Pasang APK
 
-Unduh **`KunciTV-1.1.3.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
+Unduh **`KunciTV-1.2.0.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
 
 Aktifkan dulu **Opsi Pengembang -> Debugging ADB** di TV, lalu pasang lewat ADB:
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.1.3.apk
+adb install -r KunciTV-1.2.0.apk
 ```
 
 Atau jalankan skrip otomatis (connect + install + Device Owner):
@@ -113,6 +114,7 @@ Kirim ke bot Anda:
 ```
 
 Ganti `123456` dengan **Kode pairing** 6 angka yang tampil di TV. Panel kendali akan langsung muncul.
+Untuk menambahkan HP kedua (mis. Ibu/Bapak), cukup kirim `/pair KODE` yang sama dari akun Telegram tersebut.
 
 ---
 
@@ -139,13 +141,15 @@ Ganti `123456` dengan **Kode pairing** 6 angka yang tampil di TV. Panel kendali 
 | `/unblock com.pkg.app` | Buka blokir aplikasi |
 | `/protect on\|off` | Cegah / izinkan uninstall (Device Owner) |
 | `/update` | Cek versi terbaru KunciTV di GitHub Releases |
+| `/akun` | Lihat daftar akun Telegram yang terhubung |
+| `/kodebaru` | Ganti kode pairing 6 angka (kode lama hangus) |
 | `/restart` | Mulai ulang layanan bot |
-| `/unpair` | Lepas TV dari chat |
+| `/unpair` | Lepas akun ini (`/unpair semua` untuk semua akun) |
 | `/lepasowner konfirmasi` | Lepas Device Owner (darurat) |
 
 Panel Telegram juga menyediakan tombol cepat: **Kunci Sekarang**, **Buka Kunci**, **Buka 30 Menit**,
-**Buka 60 Menit**, **Jeda Internet 30m**, **Internet Normal**, volume, kecerahan, aplikasi, jadwal,
-matikan layar, dan bangunkan TV.
+**Buka 60 Menit**, **Jeda Internet 30m**, **Internet Normal**, volume (`10%`, `20%`), kecerahan (`10%`, `50%`),
+aplikasi, jadwal, matikan layar, dan bangunkan TV.
 
 ---
 
@@ -239,7 +243,7 @@ Overlay, dan VPN.
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.1.3.apk
+adb install -r KunciTV-1.2.0.apk
 ```
 
 Jika muncul `INSTALL_FAILED_VERIFICATION_FAILURE`:
@@ -293,7 +297,7 @@ Untuk kondisi darurat: `/lepasowner konfirmasi`.
 ## Keamanan & Privasi
 
 - Token bot adalah kunci kontrol TV; jangan bagikan screenshot yang memuat token.
-- Bot hanya menerima perintah dari chat yang sudah **pairing** dengan kode 6 angka di TV.
+- Bot hanya menerima perintah dari akun Telegram yang sudah **pairing** dengan kode 6 angka di TV (mendukung multi-akun, mis. Ibu & Bapak; gunakan `/kodebaru` untuk mengganti kode pairing kapan saja).
 - PIN disimpan sebagai **hash SHA-256** secara lokal di perangkat.
 - Aplikasi hanya terhubung ke `api.telegram.org` untuk bot, dan `api.github.com` saat Anda
   menekan **Cek Update** atau mengirim `/update`. Tidak ada server pihak ketiga.

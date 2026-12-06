@@ -294,6 +294,14 @@ class LockActivity : Activity() {
             System.currentTimeMillis() - Prefs.lastBotOk < 120_000L -> "Bot: online ●"
             else -> "Bot: offline"
         }
+
+        if (pin.isEmpty() && System.currentTimeMillis() >= cooldownUntil) {
+            tvHint.text = if (Prefs.isDefaultPin() && !Prefs.hasPairedChats()) {
+                "Masukkan PIN (default: 0000), atau buka dari HP lewat Telegram."
+            } else {
+                "Masukkan PIN, atau buka dari HP lewat Telegram."
+            }
+        }
     }
 
     private fun isScreenOn(): Boolean {

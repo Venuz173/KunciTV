@@ -32,8 +32,10 @@ object BotController {
         "✅ /unblock NAMA.PAKET — buka blokir\n" +
         "🛡 /protect on|off — cegah aplikasi dilepas\n" +
         "⬆️ /update — cek pembaruan KunciTV\n" +
+        "👥 /akun — daftar akun Telegram terhubung\n" +
+        "🔑 /kodebaru — ganti kode pairing 6 angka\n" +
         "🔄 /restart — mulai ulang layanan bot\n" +
-        "🔗 /unpair — lepaskan TV ini dari bot\n" +
+        "🔗 /unpair — lepas akun ini (/unpair semua untuk semua)\n" +
         "👑 /lepasowner konfirmasi — lepas Device Owner (darurat)\n"
 
     fun panel(ctx: Context): Pair<String, List<List<TgButton>>> {
@@ -85,13 +87,8 @@ object BotController {
         val parts = text.split(Regex("\\s+"))
         val cmd = parts[0].lowercase().trimStart('/').substringBefore('@')
 
-        if (Prefs.chatId == 0L) {
+        if (!Prefs.isPaired(chatId)) {
             handleUnpaired(ctx, api, chatId, cmd, parts)
-            return
-        }
-
-        if (chatId != Prefs.chatId) {
-            api.sendMessage(chatId, "⛔ TV ini sudah terhubung dengan pemilik lain. Hubungi pemilik TV untuk melepasnya.")
             return
         }
 
@@ -169,7 +166,7 @@ object BotController {
             "pin" -> {
                 val value = parts.getOrNull(1)
                 if (value == null) {
-                    val state = if (Prefs.hasPin()) "sudah diatur" else "belum diatur"
+                    val state = if (Prefs.isDefaultPin()) "default (0000)" else "sudah diatur"
                     api.sendMessage(
                         chatId,
                         "🔑 PIN saat ini: $state\n\nKirim /pin 2468 untuk mengganti (4–8 angka)."
@@ -287,6 +284,27 @@ object BotController {
                 }
             }
 
+            "akun", "accounts", "users" -> {
+                val ids = Prefs.pairedChatIds
+                val code = Prefs.ensurePairingCode()
+                val sb = StringBuilder("👥 Akun Telegram terhubung (${ids.size}):\n\n")
+                for (id in ids) {
+                    val tag = if (id == chatId) " (Anda)" else ""
+                    sb.append("• ").append(id).append(tag).append("\n")
+                }
+                sb.append("\nTambah akun lain (Ibu/Bapak): dari HP tersebut kirim:\n/pair $code\n")
+                sb.append("\nGanti kode pairing: /kodebaru\nLepas akun ini: /unpair\nLepas semua akun: /unpair semua")
+                api.sendMessage(chatId, sb.toString())
+            }
+
+            "kodebaru", "newcode" -> {
+                val code = Prefs.rotatePairingCode()
+                api.sendMessage(
+                    chatId,
+                    "🔑 Kode pairing baru: $code\n\nKode lama sudah tidak berlaku. Akun yang sudah terhubung tetap aktif."
+                )
+            }
+
             "restart" -> {
                 Prefs.botEnabled = true
                 api.sendMessage(chatId, "🔄 Layanan bot dimulai ulang…")
@@ -294,12 +312,23 @@ object BotController {
             }
 
             "unpair" -> {
-                Prefs.chatId = 0L
-                val code = Prefs.ensurePairingCode()
-                api.sendMessage(
-                    chatId,
-                    "🔗 TV dilepas dari chat ini.\n\nKode pairing TV sekarang: $code\nKirim /pair $code untuk menghubungkan lagi."
-                )
+                val all = parts.getOrNull(1)?.lowercase() in setOf("semua", "all")
+                if (all) {
+                    Prefs.clearPairedChats()
+                    val code = Prefs.rotatePairingCode()
+                    api.sendMessage(
+                        chatId,
+                        "🔗 Semua akun dilepas dari TV ini.\n\nKode pairing baru: $code\nKirim /pair $code untuk menghubungkan lagi."
+                    )
+                } else {
+                    Prefs.removePairedChat(chatId)
+                    val remaining = Prefs.pairedChatIds.size
+                    val code = Prefs.ensurePairingCode()
+                    api.sendMessage(
+                        chatId,
+                        "🔗 Akun Anda dilepas dari TV ini (sisa akun terhubung: $remaining).\n\nUntuk menghubungkan lagi, kirim /pair $code."
+                    )
+                }
             }
 
             "lepasowner" -> {
@@ -333,12 +362,8 @@ object BotController {
         val api = Telegram.api(ctx) ?: return
         val callbackId = u.callbackId.orEmpty()
 
-        if (Prefs.chatId == 0L) {
-            api.answerCallback(callbackId, "TV belum dipasangkan. Kirim /pair KODE.")
-            return
-        }
-        if (u.chatId != Prefs.chatId) {
-            api.answerCallback(callbackId, "Bukan TV Anda.")
+        if (!Prefs.isPaired(u.chatId)) {
+            api.answerCallback(callbackId, "Akun belum terhubung. Kirim /pair KODE.")
             return
         }
 
@@ -443,13 +468,24 @@ object BotController {
     ) {
         if (cmd == "pair" && parts.size >= 2) {
             if (parts[1].trim() == Prefs.pairingCode) {
-                Prefs.chatId = chatId
+                val existing = Prefs.pairedChatIds.toList()
+                Prefs.addPairedChat(chatId)
+                val total = Prefs.pairedChatIds.size
                 api.sendMessage(
                     chatId,
-                    "✅ Berhasil! TV ${Status.deviceName(ctx)} sekarang terhubung dengan chat ini.\n\n" +
-                        "Mulai sekarang, semua perintah di sini mengendalikan TV tersebut."
+                    "✅ Berhasil! TV ${Status.deviceName(ctx)} sekarang terhubung dengan akun Anda (total $total akun terhubung).\n\n" +
+                        "Mulai sekarang, Anda bisa mengendalikan TV ini dari sini."
                 )
                 Telegram.sendPanel(ctx, chatId)
+                for (otherId in existing) {
+                    if (otherId != chatId) {
+                        api.sendMessage(
+                            otherId,
+                            "👥 Akun Telegram baru (ID: $chatId) baru saja terhubung ke TV ${Status.deviceName(ctx)} (total $total akun).\n" +
+                                "Kirim /akun untuk melihat daftar akun atau /kodebaru untuk mengganti kode pairing."
+                        )
+                    }
+                }
             } else {
                 api.sendMessage(chatId, "❌ Kode pairing salah. Kode 6 angka tampil di layar TV (aplikasi KunciTV).")
             }
@@ -459,11 +495,12 @@ object BotController {
         api.sendMessage(
             chatId,
             "👋 Halo! Ini bot pengunci TV.\n\n" +
-                "Untuk menghubungkan TV:\n" +
+                "Untuk menghubungkan akun Telegram Anda ke TV:\n" +
                 "1. Buka aplikasi KunciTV di TV.\n" +
-                "2. Lihat “Kode pairing” di layar.\n" +
+                "2. Lihat “Kode pairing” 6 angka di layar.\n" +
                 "3. Kirim: /pair KODE\n\n" +
-                "Contoh: /pair 123456"
+                "Contoh: /pair 123456\n" +
+                "(Mendukung lebih dari 1 akun Telegram, mis. Ibu & Bapak.)"
         )
     }
 

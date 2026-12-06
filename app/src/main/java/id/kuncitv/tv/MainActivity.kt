@@ -178,7 +178,7 @@ class MainActivity : Activity() {
         if (changed) {
             Prefs.botToken = token
             Prefs.botEnabled = true
-            Prefs.chatId = 0L
+            Prefs.clearPairedChats()
             Prefs.updateOffset = 0L
             Prefs.lastBotOk = 0L
             Prefs.ensurePairingCode()
@@ -364,7 +364,7 @@ class MainActivity : Activity() {
             append("\n")
             append(if (Status.canWriteSettings(this@MainActivity)) "✅ Ubah setelan" else "❌ Ubah setelan")
             append("   ")
-            append(if (Prefs.hasPin()) "✅ PIN" else "❌ PIN")
+            append(if (Prefs.isDefaultPin()) "✅ PIN (default 0000)" else "✅ PIN")
             append("   ")
             append(if (vpnReady()) "✅ VPN" else "❌ VPN")
         }
@@ -383,8 +383,9 @@ class MainActivity : Activity() {
             System.currentTimeMillis() - last < 120_000L -> "online"
             else -> "terakhir ${Status.fmtTime(last)}"
         }
-        tvLog.text = "Bot: $botState  •  Chat terpasang: " +
-            if (Prefs.chatId == 0L) "belum (kirim /pair ${Prefs.pairingCode})" else "ya"
+        val pairedCount = Prefs.pairedChatIds.size
+        tvLog.text = "Bot: $botState  •  Akun terhubung: " +
+            if (pairedCount == 0) "belum (kirim /pair ${Prefs.pairingCode})" else "$pairedCount akun"
     }
 
     private fun showOwnerHelp() {

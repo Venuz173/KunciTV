@@ -18,9 +18,15 @@ object Telegram {
         api.sendMessage(chatId, text, keyboard)
     }
 
-    fun notify(ctx: Context, text: String, chatId: Long = Prefs.chatId) {
-        if (chatId == 0L) return
-        api(ctx)?.sendMessage(chatId, text)
+    fun notify(ctx: Context, text: String, chatId: Long? = null) {
+        val api = api(ctx) ?: return
+        if (chatId != null && chatId != 0L) {
+            api.sendMessage(chatId, text)
+            return
+        }
+        for (id in Prefs.pairedChatIds) {
+            api.sendMessage(id, text)
+        }
     }
 
     fun notifyAsync(ctx: Context, text: String) {
