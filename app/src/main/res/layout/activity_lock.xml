@@ -47,10 +47,12 @@
             android:textSize="13sp" />
 
         <TextView
+            android:id="@+id/tvLockTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:letterSpacing="0.16"
+            android:gravity="center"
+            android:letterSpacing="0.14"
             android:text="TV SEDANG DIKUNCI"
             android:textColor="@color/accent"
             android:textSize="18sp"
@@ -61,9 +63,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Waktu menonton sudah habis."
+            android:text=""
             android:textColor="@color/muted"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/llParentMessage"
@@ -71,7 +74,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:background="@drawable/card_bg"
-            android:gravity="center_horizontal"
+            android:gravity="center"
             android:maxWidth="520dp"
             android:orientation="vertical"
             android:paddingLeft="18dp"
@@ -81,26 +84,16 @@
             android:visibility="gone">
 
             <TextView
-                android:id="@+id/tvParentHeader"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Pesan Orang Tua"
-                android:textColor="@color/accent"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/tvParentMessage"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="2"
                 android:maxWidth="480dp"
                 android:text=""
                 android:textColor="@color/text"
-                android:textSize="14sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <TextView

@@ -50,12 +50,12 @@ class LockActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
 
     private lateinit var tvDots: TextView
+    private lateinit var tvLockTitle: TextView
     private lateinit var tvInfo: TextView
     private lateinit var tvHint: TextView
     private lateinit var tvBadge: TextView
     private lateinit var tvDate: TextView
     private lateinit var llParentMessage: View
-    private lateinit var tvParentHeader: TextView
     private lateinit var tvParentMessage: TextView
 
     private val ticker = object : Runnable {
@@ -86,12 +86,12 @@ class LockActivity : Activity() {
         instanceRef = java.lang.ref.WeakReference(this)
 
         tvDots = findViewById(R.id.tvPinDots)
+        tvLockTitle = findViewById(R.id.tvLockTitle)
         tvInfo = findViewById(R.id.tvLockInfo)
         tvHint = findViewById(R.id.tvHint)
         tvBadge = findViewById(R.id.tvBotBadge)
         tvDate = findViewById(R.id.tvDate)
         llParentMessage = findViewById(R.id.llParentMessage)
-        tvParentHeader = findViewById(R.id.tvParentHeader)
         tvParentMessage = findViewById(R.id.tvParentMessage)
 
         bindDigits()
@@ -263,15 +263,26 @@ class LockActivity : Activity() {
 
         val until = Prefs.lockUntil
         val parentName = Prefs.parentName
-        tvInfo.text = when {
+        tvLockTitle.text = if (parentName.isNotBlank()) {
+            "TV SEDANG DIKUNCI ${parentName.uppercase(Locale("id", "ID"))}"
+        } else {
+            "TV SEDANG DIKUNCI"
+        }
+
+        val infoText = when {
             until > System.currentTimeMillis() -> "Terkunci sampai ${Status.fmtTime(until)}"
-            parentName.isNotBlank() && Prefs.lockSource == "manual" -> "TV dikunci oleh $parentName."
-            else -> Prefs.lockReason
+            Prefs.lockSource != "manual" -> Prefs.lockReason
+            else -> ""
+        }
+        if (infoText.isNotBlank()) {
+            tvInfo.text = infoText
+            tvInfo.visibility = View.VISIBLE
+        } else {
+            tvInfo.visibility = View.GONE
         }
 
         val parentMsg = Prefs.parentMessage
         if (parentMsg.isNotBlank()) {
-            tvParentHeader.text = if (parentName.isNotBlank()) "Pesan dari $parentName" else "Pesan Orang Tua"
             tvParentMessage.text = parentMsg
             llParentMessage.visibility = View.VISIBLE
         } else {

@@ -52,16 +52,12 @@ object BotController {
                 TgButton("✅ Internet Normal", "neton")
             ),
             listOf(
-                TgButton("🔊 20%", "vol:20"),
-                TgButton("🔊 50%", "vol:50"),
-                TgButton("🔊 80%", "vol:80"),
-                TgButton("🔊 100%", "vol:100")
+                TgButton("🔊 10%", "vol:10"),
+                TgButton("🔊 20%", "vol:20")
             ),
             listOf(
                 TgButton("☀️ 10%", "br:10"),
-                TgButton("☀️ 45%", "br:45"),
-                TgButton("☀️ 70%", "br:70"),
-                TgButton("☀️ 100%", "br:100")
+                TgButton("☀️ 50%", "br:50")
             ),
             listOf(
                 TgButton("🔄 Cek Status", "status"),
