@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -257,6 +258,7 @@ class MainActivity : Activity() {
         if (checkingUpdate) return
         checkingUpdate = true
         btnCheckUpdate.isEnabled = false
+        tvUpdateStatus.visibility = View.VISIBLE
         tvUpdateStatus.text = "Memeriksa pembaruan dari GitHub…"
 
         Thread({
@@ -320,6 +322,7 @@ class MainActivity : Activity() {
         }
 
         btnCheckUpdate.isEnabled = false
+        tvUpdateStatus.visibility = View.VISIBLE
         tvUpdateStatus.text = "Mengunduh $apkName…"
 
         Thread({

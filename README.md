@@ -64,13 +64,13 @@ aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba keluar.
 
 ### 2. Unduh & Pasang APK
 
-Unduh **`KunciTV-1.1.2.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
+Unduh **`KunciTV-1.1.3.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
 
 Aktifkan dulu **Opsi Pengembang -> Debugging ADB** di TV, lalu pasang lewat ADB:
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.1.2.apk
+adb install -r KunciTV-1.1.3.apk
 ```
 
 Atau jalankan skrip otomatis (connect + install + Device Owner):
@@ -239,7 +239,7 @@ Overlay, dan VPN.
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.1.2.apk
+adb install -r KunciTV-1.1.3.apk
 ```
 
 Jika muncul `INSTALL_FAILED_VERIFICATION_FAILURE`:
