@@ -10,10 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Venuz173/KunciTV/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Venuz173/KunciTV?label=Download%20APK&style=for-the-badge&color=22C55E&logo=android&logoColor=white" alt="Download APK">
+  </a>
   <a href="https://github.com/Venuz173/KunciTV/actions/workflows/android.yml">
     <img src="https://github.com/Venuz173/KunciTV/actions/workflows/android.yml/badge.svg?branch=main" alt="Android CI">
   </a>
-  <img src="https://img.shields.io/badge/Android_TV-5.1%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android TV 5.1+">
+  <img src="https://img.shields.io/badge/Android_TV-6.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android TV 6.0+">
   <img src="https://img.shields.io/badge/Kotlin-1.9.22-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
   <img src="https://img.shields.io/badge/Telegram-Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Bot">
   <img src="https://img.shields.io/badge/License-MIT-54D08A?style=for-the-badge" alt="MIT License">
@@ -65,7 +68,9 @@ aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba kabur.
 1. Buka **[@BotFather](https://t.me/BotFather)** → `/newbot`.
 2. Salin **token** (`123456789:AAH...`). Token ini dimasukkan ke TV.
 
-### 2. Pasang APK
+### 2. Unduh & Pasang APK
+
+Unduh file **`KunciTV-1.0.0.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
 
 Aktifkan dulu **Opsi Pengembang → Debugging ADB** di TV, lalu:
 
@@ -80,8 +85,8 @@ Atau otomatis (connect + install + Device Owner):
 powershell -ExecutionPolicy Bypass -File scripts\setup-tv.ps1 -TvIp 192.168.1.50
 ```
 
-> APK ada di `dist/` setelah build, atau unduh dari tab **Actions** (artifact
-> `KunciTV-debug-apk`) pada repo ini.
+> Untuk build terbaru per commit, APK juga tersedia di tab **Actions** (artifact
+> `KunciTV-release-apk` / `KunciTV-debug-apk`) atau di `dist/` setelah build lokal.
 
 ### 3. Device Owner (opsional, kunci maksimal)
 
