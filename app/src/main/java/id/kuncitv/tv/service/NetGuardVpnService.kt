@@ -30,6 +30,9 @@ class NetGuardVpnService : VpnService() {
         var running = false
             private set
 
+        @Volatile
+        private var instance: NetGuardVpnService? = null
+
         fun start(ctx: Context) {
             try {
                 val i = Intent(ctx, NetGuardVpnService::class.java).setAction(ACTION_START)
@@ -44,10 +47,22 @@ class NetGuardVpnService : VpnService() {
         }
 
         fun stop(ctx: Context) {
+            // System VpnManager holds a binding to VpnService while the TUN fd is open,
+            // so ctx.stopService() alone does NOT invoke onDestroy(). Close the tunnel
+            // directly on the live instance (and fall back to ACTION_STOP).
+            val active = instance
+            if (active != null) {
+                active.stopVpn()
+                return
+            }
             try {
-                ctx.stopService(Intent(ctx, NetGuardVpnService::class.java))
+                ctx.startService(Intent(ctx, NetGuardVpnService::class.java).setAction(ACTION_STOP))
             } catch (t: Throwable) {
-                Log.w(TAG, "stop failed: ${t.message}")
+                Log.w(TAG, "ACTION_STOP failed: ${t.message}")
+                try {
+                    ctx.stopService(Intent(ctx, NetGuardVpnService::class.java))
+                } catch (ignored: Throwable) {
+                }
             }
         }
     }
@@ -55,11 +70,15 @@ class NetGuardVpnService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
     private var reader: Thread? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
         if (action == ACTION_STOP) {
-            closeTunnel()
-            stopSelf()
+            stopVpn()
             return START_NOT_STICKY
         }
 
@@ -67,14 +86,12 @@ class NetGuardVpnService : VpnService() {
 
         if (Prefs.netBlockedUntil <= System.currentTimeMillis()) {
             // Nothing to block (for example a stale sticky restart).
-            closeTunnel()
-            stopSelf()
+            stopVpn()
             return START_NOT_STICKY
         }
 
         if (!openTunnel()) {
-            closeTunnel()
-            stopSelf()
+            stopVpn()
             return START_NOT_STICKY
         }
         return START_STICKY
@@ -159,37 +176,56 @@ class NetGuardVpnService : VpnService() {
         }
     }
 
+    @Synchronized
     private fun closeTunnel() {
         running = false
+        val fd = tun
+        tun = null
         try {
-            reader?.interrupt()
+            fd?.close()
         } catch (t: Throwable) {
             // ignore
         }
+        val t = reader
         reader = null
         try {
-            tun?.close()
+            t?.interrupt()
+        } catch (ignored: Throwable) {
+            // ignore
+        }
+    }
+
+    private fun stopForegroundCompatRemove() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
         } catch (t: Throwable) {
             // ignore
         }
-        tun = null
+    }
+
+    private fun stopVpn() {
+        closeTunnel()
+        stopForegroundCompatRemove()
+        stopSelf()
     }
 
     override fun onRevoke() {
         Log.i(TAG, "VPN revoked by system")
-        closeTunnel()
         Prefs.netBlockedUntil = 0L
-        stopSelf()
+        stopVpn()
         super.onRevoke()
     }
 
     override fun onDestroy() {
         closeTunnel()
-        try {
-            @Suppress("DEPRECATION")
-            stopForeground(true)
-        } catch (t: Throwable) {
-            // ignore
+        stopForegroundCompatRemove()
+        if (instance === this) {
+            instance = null
         }
         super.onDestroy()
     }

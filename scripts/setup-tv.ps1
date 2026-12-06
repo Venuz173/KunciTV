@@ -26,10 +26,15 @@ function Find-Adb {
 
 function Find-Apk {
     if ($Apk -and (Test-Path $Apk)) { return (Resolve-Path $Apk).Path }
+    $distDir = Join-Path $root "dist"
+    if (Test-Path $distDir) {
+        $latest = Get-ChildItem -Path $distDir -Filter "KunciTV-*.apk" -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+        if ($latest) { return $latest.FullName }
+    }
     $candidates = @(
-        (Join-Path $root "dist\KunciTV-1.0.0.apk"),
-        (Join-Path $root "dist\KunciTV-1.0.0-release.apk"),
-        (Join-Path $root "dist\KunciTV-1.0.0-debug.apk"),
+        (Join-Path $root "app\build\outputs\apk\release\app-release.apk"),
         (Join-Path $root "app\build\outputs\apk\debug\app-debug.apk")
     )
     foreach ($c in $candidates) { if (Test-Path $c) { return $c } }

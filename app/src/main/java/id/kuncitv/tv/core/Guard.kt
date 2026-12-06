@@ -24,6 +24,8 @@ object Guard {
             Prefs.netBlockedUntil = 0L
             NetGuardVpnService.stop(ctx)
             Telegram.notifyAsync(ctx, "✅ Jeda internet selesai — internet TV kembali normal.")
+        } else if (netUntil == 0L && NetGuardVpnService.running) {
+            NetGuardVpnService.stop(ctx)
         }
 
         // 2. Temporary "buka 15/30 menit" expired?
