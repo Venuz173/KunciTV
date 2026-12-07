@@ -1,8 +1,6 @@
 package id.kuncitv.tv.access
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import id.kuncitv.tv.Prefs
@@ -19,38 +17,48 @@ class LockAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        try {
+            Prefs.init(applicationContext)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Prefs.init failed: ${t.message}")
+        }
         instance = this
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        val pkg = event?.packageName?.toString().orEmpty()
-        if (pkg.isBlank()) return
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        try {
+            Prefs.init(applicationContext)
+            val pkg = event?.packageName?.toString().orEmpty()
+            if (pkg.isBlank()) return
+            if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
 
-        val isSystem = pkg == "android" || pkg == "com.android.systemui"
-        if (pkg != packageName && !isSystem) {
-            Prefs.lastForeground = pkg
-        }
-
-        if (Prefs.locked && pkg != packageName && !isSystem) {
-            if (!id.kuncitv.tv.LockActivity.isVisible) {
-                DeviceControl.showLock(this)
+            val isSystem = pkg == "android" || pkg == "com.android.systemui"
+            if (pkg != packageName && !isSystem) {
+                Prefs.lastForeground = pkg
             }
-            return
-        }
 
-        if (Prefs.blockedApps.contains(pkg) && pkg != packageName) {
-            Log.i("A11yLock", "blocked app detected: $pkg")
-            performGlobalAction(GLOBAL_ACTION_HOME)
-            val now = System.currentTimeMillis()
-            if (now - Prefs.lastBlockedNotify > 120_000L) {
-                Prefs.lastBlockedNotify = now
-                Telegram.notifyAsync(
-                    this,
-                    "🚫 “${Status.appLabel(this, pkg)}” sedang diblokir, jadi TV dikembalikan ke Home.\n" +
-                        "Buka blokir: /unblock $pkg"
-                )
+            if (Prefs.locked && pkg != packageName && !isSystem) {
+                if (!id.kuncitv.tv.LockActivity.isVisible) {
+                    DeviceControl.showLock(this)
+                }
+                return
             }
+
+            if (Prefs.blockedApps.contains(pkg) && pkg != packageName) {
+                Log.i(TAG, "blocked app detected: $pkg")
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                val now = System.currentTimeMillis()
+                if (now - Prefs.lastBlockedNotify > 120_000L) {
+                    Prefs.lastBlockedNotify = now
+                    Telegram.notifyAsync(
+                        this,
+                        "🚫 “${Status.appLabel(this, pkg)}” sedang diblokir, jadi TV dikembalikan ke Home.\n" +
+                            "Buka blokir: /unblock $pkg"
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "onAccessibilityEvent error: ${t.message}")
         }
     }
 
@@ -64,6 +72,8 @@ class LockAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val TAG = "A11yLock"
+
         @Volatile
         var instance: LockAccessibilityService? = null
             private set

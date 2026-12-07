@@ -104,10 +104,15 @@ class NetGuardVpnService : VpnService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val notifText = if (id.kuncitv.tv.core.NetGuard.isIndefinite()) {
+            "Aktif seterusnya (mode TV offline)"
+        } else {
+            "Aktif sampai ${id.kuncitv.tv.core.Status.fmtTime(Prefs.netBlockedUntil)}"
+        }
         val n: Notification = NotificationCompat.Builder(this, App.CHANNEL_NET)
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle("Internet TV dijeda")
-            .setContentText("Aktif sampai ${id.kuncitv.tv.core.Status.fmtTime(Prefs.netBlockedUntil)}")
+            .setContentText(notifText)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

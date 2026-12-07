@@ -206,7 +206,11 @@ object Status {
         val netUntil = Prefs.netBlockedUntil
         val netPaused = netUntil > System.currentTimeMillis()
         sb.append("🌐 Internet: ")
-        if (netPaused) sb.append("⏸ Dijeda sampai ").append(fmtTime(netUntil)) else sb.append("Normal ✅")
+        when {
+            NetGuard.isIndefinite() -> sb.append("📵 Dijeda seterusnya (TV offline)")
+            netPaused -> sb.append("⏸ Dijeda sampai ").append(fmtTime(netUntil))
+            else -> sb.append("Normal ✅")
+        }
         sb.append("\n")
 
         sb.append("🌙 Jadwal: ").append(Schedule.label()).append("\n")

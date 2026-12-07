@@ -67,7 +67,7 @@
                     android:paddingRight="14dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="v1.2.0"
+                    android:text="v1.2.1"
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
 
@@ -161,6 +161,14 @@
                     android:text="Memuat status…"
                     android:textColor="@color/text"
                     android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnNetNormal"
+                    style="@style/TvButtonAccent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Internet Normal (PIN)" />
             </LinearLayout>
 
             <!-- 1. TOKEN -->

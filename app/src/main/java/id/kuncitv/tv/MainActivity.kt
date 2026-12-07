@@ -12,13 +12,17 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.InputFilter
+import android.text.InputType
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import id.kuncitv.tv.core.DeviceControl
+import id.kuncitv.tv.core.NetGuard
 import id.kuncitv.tv.core.Status
+import id.kuncitv.tv.core.Telegram
 import id.kuncitv.tv.core.UpdateChecker
 import id.kuncitv.tv.core.UpdateInfo
 import id.kuncitv.tv.service.BotService
@@ -33,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var tvVersion: TextView
     private lateinit var tvUpdateStatus: TextView
     private lateinit var btnCheckUpdate: Button
+    private lateinit var btnNetNormal: Button
     private lateinit var etToken: EditText
     private lateinit var etPin: EditText
     private lateinit var etParentName: EditText
@@ -70,7 +75,6 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             window.addFlags(
                 android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                    android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
                     android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
             )
         }
@@ -109,6 +113,7 @@ class MainActivity : Activity() {
         tvVersion = findViewById(R.id.tvVersion)
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+        btnNetNormal = findViewById(R.id.btnNetNormal)
         etToken = findViewById(R.id.etToken)
         etPin = findViewById(R.id.etPin)
         etParentName = findViewById(R.id.etParentName)
@@ -117,6 +122,7 @@ class MainActivity : Activity() {
 
     private fun wire() {
         btnCheckUpdate.setOnClickListener { checkForUpdates() }
+        btnNetNormal.setOnClickListener { promptInternetNormal() }
         findViewById<Button>(R.id.btnSaveToken).setOnClickListener { saveToken() }
         findViewById<Button>(R.id.btnStop).setOnClickListener {
             Prefs.botEnabled = false
@@ -212,6 +218,37 @@ class MainActivity : Activity() {
         Prefs.parentMessage = etParentMessage.text.toString().trim().take(180)
         toast("Nama & pesan orang tua disimpan.")
         refreshUi()
+    }
+
+    private fun promptInternetNormal() {
+        if (!NetGuard.isActive()) {
+            toast("Internet TV sudah dalam kondisi normal.")
+            return
+        }
+
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(InputFilter.LengthFilter(8))
+            hint = if (Prefs.isDefaultPin()) "Masukkan PIN (default: 0000)" else "Masukkan PIN"
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Normalkan Internet TV")
+            .setMessage("Masukkan PIN KunciTV untuk mengembalikan koneksi internet tanpa membuka Telegram.")
+            .setView(input)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Internet Normal") { _, _ ->
+                val entered = input.text.toString().trim()
+                if (Prefs.checkPin(entered)) {
+                    NetGuard.stop(this)
+                    Telegram.notifyAsync(this, "✅ Internet TV dinormalkan langsung dari TV dengan PIN.")
+                    toast("Internet TV kembali normal.")
+                    refreshUi()
+                } else {
+                    toast("PIN salah. Internet TV tetap dijeda.")
+                }
+            }
+            .show()
     }
 
     private fun openWriteSettings() {
@@ -354,6 +391,7 @@ class MainActivity : Activity() {
         tvVersion.text = "v${BuildConfig.VERSION_NAME}"
         tvPairing.text = Prefs.ensurePairingCode()
         tvStatus.text = Status.build(this)
+        btnNetNormal.text = if (NetGuard.isActive()) "Internet Normal (PIN)" else "Internet Sudah Normal"
 
         tvPermStatus.text = buildString {
             append(if (Status.isAdminActive(this@MainActivity)) "✅ Admin" else "❌ Admin")

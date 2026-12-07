@@ -63,8 +63,18 @@ class VpnConsentActivity : Activity() {
     }
 
     private fun beginBlocking() {
-        val minutes = Prefs.netPendingMinutes.takeIf { it > 0 } ?: 30
+        val pending = Prefs.netPendingMinutes
         Prefs.netPendingMinutes = 0
+        if (pending == id.kuncitv.tv.core.NetGuard.PENDING_INDEFINITE) {
+            Prefs.netBlockedUntil = id.kuncitv.tv.core.NetGuard.INDEFINITE
+            NetGuardVpnService.start(this)
+            Telegram.notifyAsync(
+                this,
+                "📵 Internet TV dijeda seterusnya (mode TV offline). Tekan Internet Normal atau /internet on untuk menyalakan lagi."
+            )
+            return
+        }
+        val minutes = pending.takeIf { it > 0 } ?: 30
         Prefs.netBlockedUntil = System.currentTimeMillis() + minutes * 60_000L
         NetGuardVpnService.start(this)
         Telegram.notifyAsync(

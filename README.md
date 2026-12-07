@@ -47,7 +47,7 @@ aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba keluar.
 | **Kontrol dari mana saja** | Bot Telegram long-polling. Tidak perlu IP publik, port forwarding, atau server sendiri. |
 | **Nama & pesan orang tua** | Tampilkan nama orang tua dan pesan khusus di layar kunci TV (atur dari TV atau `/ortu` & `/pesan`). |
 | **Timer & jadwal tidur** | Tombol cepat **Buka 30 / 60 menit** lalu terkunci otomatis, serta jadwal harian mis. `21:00-06:00`. |
-| **Jeda internet (VPN lokal)** | Memutus internet aplikasi lain sementara bot tetap online agar bisa dinormalkan lagi kapan saja. |
+| **Jeda internet (VPN lokal)** | Memutus internet aplikasi lain (30 menit atau seterusnya/TV offline) sementara bot tetap online. Bisa dinormalkan dari Telegram atau langsung di TV memakai PIN. |
 | **Blokir aplikasi** | `/block com.google.android.youtube.tv` untuk langsung menutup aplikasi tertentu saat dibuka. |
 | **PIN di remote** | Buka TV tanpa HP memakai D-pad atau tombol angka remote (PIN default awal `0000`). Salah 5x, jeda 30 detik. |
 | **Multi-akun Telegram** | Bisa dihubungkan ke 2 akun atau lebih (mis. Ibu & Bapak) memakai `/pair KODE` yang sama. |
@@ -65,13 +65,13 @@ aksesibilitas** dan mengembalikan layar kunci setiap kali anak mencoba keluar.
 
 ### 2. Unduh & Pasang APK
 
-Unduh **`KunciTV-1.2.0.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
+Unduh **`KunciTV-1.2.1.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
 
 Aktifkan dulu **Opsi Pengembang -> Debugging ADB** di TV, lalu pasang lewat ADB:
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.2.0.apk
+adb install -r KunciTV-1.2.1.apk
 ```
 
 Atau jalankan skrip otomatis (connect + install + Device Owner):
@@ -130,6 +130,7 @@ Untuk menambahkan HP kedua (mis. Ibu/Bapak), cukup kirim `/pair KODE` yang sama 
 | `/vol 35` | Atur volume 0-100 |
 | `/cerah 50` | Atur kecerahan 1-100 |
 | `/internet off 30` | Jeda internet 30 menit |
+| `/internet offline` | Jeda internet seterusnya (mode TV offline, tahan reboot) |
 | `/internet on` | Kembalikan internet normal |
 | `/ortu Ayah` | Atur nama orang tua di layar kunci (`/ortu off` untuk hapus) |
 | `/pesan Waktunya tidur` | Atur pesan orang tua saat TV terkunci (`/pesan off` untuk hapus) |
@@ -148,7 +149,7 @@ Untuk menambahkan HP kedua (mis. Ibu/Bapak), cukup kirim `/pair KODE` yang sama 
 | `/lepasowner konfirmasi` | Lepas Device Owner (darurat) |
 
 Panel Telegram juga menyediakan tombol cepat: **Kunci Sekarang**, **Buka Kunci**, **Buka 30 Menit**,
-**Buka 60 Menit**, **Jeda Internet 30m**, **Internet Normal**, volume (`10%`, `20%`), kecerahan (`10%`, `50%`),
+**Buka 60 Menit**, **Jeda 30 Menit**, **Jeda Seterusnya**, **Internet Normal**, volume (`10%`, `20%`), kecerahan (`10%`, `50%`),
 aplikasi, jadwal, matikan layar, dan bangunkan TV.
 
 ---
@@ -243,7 +244,7 @@ Overlay, dan VPN.
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.2.0.apk
+adb install -r KunciTV-1.2.1.apk
 ```
 
 Jika muncul `INSTALL_FAILED_VERIFICATION_FAILURE`:
@@ -264,6 +265,24 @@ Pada Android 13+, jika **Aksesibilitas** ditolak dengan pesan **Restricted setti
 - Periksa token tidak ada spasi atau salah salin.
 - Jika mengganti token, lakukan pairing ulang (`/pair KODE`).
 - Tekan **Simpan & Jalankan Bot** di TV atau restart TV.
+
+</details>
+
+<details>
+<summary><b>Aksesibilitas tidak bisa dicentang / otomatis kembali Off</b></summary>
+
+Pada Android TV 13/14+, APK yang dipasang lewat *sideload* (bukan ADB) terkena aturan
+**Restricted Settings**, sehingga sakelar Aksesibilitas bisa otomatis kembali **Off**.
+
+1. **Dari TV:** buka **Setelan -> Aplikasi -> KunciTV -> Izinkan setelan terbatas (Allow restricted settings)**, lalu aktifkan kembali Aksesibilitas.
+2. **Atau lewat ADB (langsung aktif):**
+
+```bash
+adb connect 192.168.1.50:5555
+adb shell appops set id.kuncitv.tv ACCESS_RESTRICTED_SETTINGS allow
+adb shell settings put secure enabled_accessibility_services id.kuncitv.tv/id.kuncitv.tv.access.LockAccessibilityService
+adb shell settings put secure accessibility_enabled 1
+```
 
 </details>
 

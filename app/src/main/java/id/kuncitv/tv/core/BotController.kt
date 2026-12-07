@@ -21,6 +21,7 @@ object BotController {
         "🔊 /vol 30 — atur volume 0–100\n" +
         "☀️ /cerah 50 — atur kecerahan 1–100\n" +
         "🌐 /internet off 30 — jeda internet 30 menit\n" +
+        "📵 /internet offline — jeda internet seterusnya (TV offline)\n" +
         "🌐 /internet on — internet normal\n" +
         "👤 /ortu Ayah — atur nama orang tua\n" +
         "💬 /pesan Waktunya tidur ya — pesan saat TV terkunci\n" +
@@ -50,7 +51,10 @@ object BotController {
                 TgButton("⏳ Buka 60 Menit", "u60")
             ),
             listOf(
-                TgButton("📶 Jeda Internet 30m", "net30"),
+                TgButton("📶 Jeda 30 Menit", "net30"),
+                TgButton("📵 Jeda Seterusnya", "netforever")
+            ),
+            listOf(
                 TgButton("✅ Internet Normal", "neton")
             ),
             listOf(
@@ -140,7 +144,18 @@ object BotController {
 
             "net", "internet" -> {
                 val action = parts.getOrNull(1)?.lowercase() ?: "status"
-                if (action == "off" || action == "jeda") {
+                val arg2 = parts.getOrNull(2)?.lowercase()
+                if (action in setOf("offline", "seterusnya", "selamanya", "forever") ||
+                    ((action == "off" || action == "jeda") && arg2 in setOf("seterusnya", "selamanya", "forever", "offline"))
+                ) {
+                    val ok = NetGuard.startIndefinite(ctx)
+                    val msg = if (ok) {
+                        "📵 Internet TV dijeda seterusnya (mode TV offline). Bot tetap online, tekan Internet Normal atau /internet on untuk menyalakan lagi."
+                    } else {
+                        "⏳ TV sedang menampilkan izin VPN. Setujui sekali di layar TV, internet langsung dijeda seterusnya."
+                    }
+                    replyPanel(ctx, api, chatId, msg)
+                } else if (action == "off" || action == "jeda") {
                     val mins = parts.getOrNull(2)?.toIntOrNull()?.coerceIn(1, 240) ?: 30
                     val ok = NetGuard.start(ctx, mins)
                     val msg = if (ok) {
@@ -153,12 +168,14 @@ object BotController {
                     NetGuard.stop(ctx)
                     replyPanel(ctx, api, chatId, "✅ Internet TV kembali normal.")
                 } else {
-                    val state = if (NetGuard.isActive())
-                        "dijeda sampai ${Status.fmtTime(Prefs.netBlockedUntil)}"
-                    else "normal"
+                    val state = when {
+                        NetGuard.isIndefinite() -> "dijeda seterusnya (TV offline)"
+                        NetGuard.isActive() -> "dijeda sampai ${Status.fmtTime(Prefs.netBlockedUntil)}"
+                        else -> "normal"
+                    }
                     api.sendMessage(
                         chatId,
-                        "Internet: $state\n\n/internet off 30 — jeda 30 menit\n/internet on — nyalakan lagi"
+                        "Internet: $state\n\n/internet off 30 — jeda 30 menit\n/internet offline — jeda seterusnya\n/internet on — nyalakan lagi"
                     )
                 }
             }
@@ -427,6 +444,10 @@ object BotController {
                 }
                 data == "net30" -> {
                     if (NetGuard.start(ctx, 30)) "📶 Internet dijeda 30 menit"
+                    else "⏳ Setujui izin VPN di TV"
+                }
+                data == "netforever" -> {
+                    if (NetGuard.startIndefinite(ctx)) "📵 Internet dijeda seterusnya"
                     else "⏳ Setujui izin VPN di TV"
                 }
                 data == "neton" -> {
