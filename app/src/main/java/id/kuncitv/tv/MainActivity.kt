@@ -136,9 +136,6 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnAdmin).setOnClickListener {
             openSafely(DeviceControl.addAdminIntent(this), "Admin perangkat")
         }
-        findViewById<Button>(R.id.btnAccess).setOnClickListener {
-            openSafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), "Aksesibilitas")
-        }
         findViewById<Button>(R.id.btnOverlay).setOnClickListener {
             openSafely(DeviceControl.overlayIntent(this), "Izin overlay")
         }
@@ -396,15 +393,13 @@ class MainActivity : Activity() {
         tvPermStatus.text = buildString {
             append(if (Status.isAdminActive(this@MainActivity)) "✅ Admin" else "❌ Admin")
             append("   ")
-            append(if (Status.isAccessibilityOn(this@MainActivity)) "✅ Aksesibilitas" else "❌ Aksesibilitas")
-            append("   ")
             append(if (Status.canDrawOverlays(this@MainActivity)) "✅ Overlay" else "❌ Overlay")
+            append("   ")
+            append(if (vpnReady()) "✅ VPN" else "❌ VPN")
             append("\n")
             append(if (Status.canWriteSettings(this@MainActivity)) "✅ Ubah setelan" else "❌ Ubah setelan")
             append("   ")
             append(if (Prefs.isDefaultPin()) "✅ PIN (default 0000)" else "✅ PIN")
-            append("   ")
-            append(if (vpnReady()) "✅ VPN" else "❌ VPN")
         }
 
         tvOwner.text = if (Status.isDeviceOwner(this)) {

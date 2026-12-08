@@ -1,6 +1,5 @@
 package id.kuncitv.tv.core
 
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -13,7 +12,6 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import id.kuncitv.tv.BuildConfig
 import id.kuncitv.tv.Prefs
 import id.kuncitv.tv.admin.AdminReceiver
@@ -41,16 +39,6 @@ object Status {
         dpm.isAdminActive(ComponentName(ctx, AdminReceiver::class.java))
     } catch (t: Throwable) {
         false
-    }
-
-    fun isAccessibilityOn(ctx: Context): Boolean {
-        return try {
-            val am = ctx.getSystemService(AccessibilityManager::class.java)
-            am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-                .any { it.resolveInfo?.serviceInfo?.packageName == ctx.packageName }
-        } catch (t: Throwable) {
-            false
-        }
     }
 
     fun canDrawOverlays(ctx: Context): Boolean = try {
@@ -226,12 +214,10 @@ object Status {
         }
         sb.append("\n")
 
-        sb.append("♿ Aksesibilitas: ").append(yes(isAccessibilityOn(ctx))).append("\n")
         sb.append("🪟 Overlay: ").append(yes(canDrawOverlays(ctx))).append("\n")
         sb.append("⚙️ Izin Setelan: ").append(yes(canWriteSettings(ctx))).append("\n")
         sb.append("👑 Device Owner: ").append(if (isDeviceOwner(ctx)) "✅ Aktif" else "❌ Belum").append("\n")
         sb.append("🛡 Admin: ").append(yes(isAdminActive(ctx))).append("\n")
-        sb.append("📱 Sedang dibuka: ").append(appLabel(ctx, Prefs.lastForeground)).append("\n")
         if (Prefs.parentName.isNotBlank()) {
             sb.append("👤 Orang Tua: ").append(Prefs.parentName).append("\n")
         }

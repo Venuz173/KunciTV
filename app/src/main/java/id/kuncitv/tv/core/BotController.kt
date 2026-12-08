@@ -28,9 +28,7 @@ object BotController {
         "🔑 /pin 2468 — ganti PIN buka layar\n" +
         "🌙 /jadwal 21:00-06:00 — kunci otomatis tiap malam\n" +
         "🌙 /jadwal off — matikan jadwal\n" +
-        "📱 /apps — daftar aplikasi + nama paket\n" +
-        "🚫 /block NAMA.PAKET — blokir aplikasi\n" +
-        "✅ /unblock NAMA.PAKET — buka blokir\n" +
+        "📱 /apps — daftar aplikasi terpasang di TV\n" +
         "🛡 /protect on|off — cegah aplikasi dilepas\n" +
         "⬆️ /update — cek pembaruan KunciTV\n" +
         "👥 /akun — daftar akun Telegram terhubung\n" +
@@ -197,38 +195,6 @@ object BotController {
             }
 
             "jadwal", "schedule" -> handleSchedule(ctx, api, chatId, parts)
-
-            "block" -> {
-                val pkg = parts.getOrNull(1)
-                if (pkg == null) {
-                    val blocked = Prefs.blockedApps
-                    api.sendMessage(
-                        chatId,
-                        if (blocked.isEmpty()) {
-                            "🚫 Belum ada aplikasi yang diblokir.\n\nGunakan /apps untuk melihat nama paket, lalu /block NAMA.PAKET"
-                        } else {
-                            "🚫 Aplikasi diblokir:\n" + blocked.joinToString("\n") { "• $it" }
-                        } + "\n\nBuka blokir: /unblock NAMA.PAKET"
-                    )
-                } else {
-                    val set = Prefs.blockedApps
-                    set.add(pkg)
-                    Prefs.blockedApps = set
-                    replyPanel(ctx, api, chatId, "🚫 ${Status.appLabel(ctx, pkg)} diblokir. Kalau dibuka, TV akan langsung kembali ke Home.")
-                }
-            }
-
-            "unblock" -> {
-                val pkg = parts.getOrNull(1)
-                if (pkg == null) {
-                    api.sendMessage(chatId, "Contoh: /unblock com.google.android.youtube.tv")
-                } else {
-                    val set = Prefs.blockedApps
-                    set.remove(pkg)
-                    Prefs.blockedApps = set
-                    replyPanel(ctx, api, chatId, "✅ ${Status.appLabel(ctx, pkg)} dibuka blokirnya.")
-                }
-            }
 
             "apps", "aplikasi" -> sendApps(ctx, chatId)
 
@@ -597,11 +563,9 @@ object BotController {
             }
         }
 
-        val blocked = Prefs.blockedApps
-        val sb = StringBuilder("📱 Aplikasi di TV:\n\n")
+        val sb = StringBuilder("📱 Aplikasi terpasang di TV:\n\n")
         for ((pkg, label) in found.entries.sortedBy { it.value.lowercase() }) {
-            val mark = if (pkg in blocked) "🚫" else "•"
-            val line = "$mark $label\n   $pkg\n"
+            val line = "• $label\n   $pkg\n"
             if (sb.length + line.length > 3600) {
                 sb.append("…dan lainnya.\n")
                 break
@@ -609,7 +573,6 @@ object BotController {
             sb.append(line)
         }
         if (found.isEmpty()) sb.append("(tidak ada aplikasi yang bisa diluncurkan)")
-        sb.append("\nBlokir: /block NAMA.PAKET\nBuka blokir: /unblock NAMA.PAKET")
         api.sendMessage(chatId, sb.toString())
     }
 }

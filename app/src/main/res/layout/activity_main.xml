@@ -67,7 +67,7 @@
                     android:paddingRight="14dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="v1.2.2"
+                    android:text="v1.2.3"
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
 
@@ -325,15 +325,6 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Admin Perangkat" />
-
-                <Button
-                    android:id="@+id/btnAccess"
-                    style="@style/TvButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="Aksesibilitas" />
 
                 <Button
                     android:id="@+id/btnOverlay"

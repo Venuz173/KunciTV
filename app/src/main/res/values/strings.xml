@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KunciTV</string>
-    <string name="accessibility_label">KunciTV — Pengunci Layar</string>
-    <string name="accessibility_desc">Memantau aplikasi yang sedang dibuka di TV agar layar kunci tidak bisa dilewati saat TV dikunci, dan agar aplikasi yang diblokir langsung ditutup. Tidak ada data yang dikirim ke mana pun kecuali perintah orang tua lewat Telegram.</string>
 </resources>

@@ -97,5 +97,5 @@ Write-Host ""
 Write-Host "Selesai. Di TV:" -ForegroundColor Green
 Write-Host "  1. Isi token bot Telegram"
 Write-Host "  2. Simpan PIN"
-Write-Host "  3. Aktifkan Admin, Aksesibilitas, Overlay, Izin Setelan, VPN"
+Write-Host "  3. Aktifkan Admin, Overlay, Izin Setelan (opsional), VPN"
 Write-Host "  4. Dari Telegram kirim: /pair KODE (kode tampil di layar TV)"
