@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import id.kuncitv.tv.LockActivity
@@ -40,7 +41,7 @@ object DeviceControl {
         Notify.update(ctx)
     }
 
-    fun showLock(ctx: Context) {
+    fun showLock(ctx: Context, wake: Boolean = false) {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastLockIntentAt < 1200) return
         lastLockIntentAt = now
@@ -50,7 +51,7 @@ object DeviceControl {
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
-            )
+            ).putExtra("wake", wake)
             ctx.startActivity(intent)
         } catch (t: Throwable) {
             Log.w(TAG, "showLock failed: ${t.message}")
@@ -59,7 +60,7 @@ object DeviceControl {
 
     fun wake(ctx: Context) {
         if (Prefs.locked) {
-            showLock(ctx)
+            showLock(ctx, wake = true)
             return
         }
         try {
@@ -127,6 +128,10 @@ object DeviceControl {
             val dpm = ctx.getSystemService(DevicePolicyManager::class.java)
             val admin = ComponentName(ctx, AdminReceiver::class.java)
             dpm.setLockTaskPackages(admin, arrayOf(ctx.packageName))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                // Allow TV remote Power button / Power-off dialog even while in kiosk lock.
+                dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS)
+            }
             if (!Prefs.ownerSetupDone) {
                 dpm.setUninstallBlocked(admin, ctx.packageName, true)
                 Prefs.uninstallBlocked = true

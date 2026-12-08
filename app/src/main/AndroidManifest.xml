@@ -64,7 +64,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:showWhenLocked="true"
             android:theme="@style/LockTheme"
-            android:turnScreenOn="true"
             tools:targetApi="27" />
 
         <activity

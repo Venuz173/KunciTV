@@ -48,8 +48,8 @@ object Guard {
             }
         }
 
-        // 4. Keep the lock screen on top (covers Home presses, app relaunch, etc.)
-        if (Prefs.locked && !LockActivity.isVisible) {
+        // 4. Keep the lock screen on top while the TV screen is awake (never wake a sleeping/turning-off TV)
+        if (Prefs.locked && !LockActivity.isVisible && Status.isScreenOn(ctx)) {
             val elapsed = SystemClock.elapsedRealtime()
             if (elapsed - lastLaunch > 1500) {
                 lastLaunch = elapsed

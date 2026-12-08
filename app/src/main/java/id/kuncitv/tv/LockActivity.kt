@@ -75,11 +75,14 @@ class LockActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         window.addFlags(
-            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
+            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
         )
+        if (intent?.getBooleanExtra("wake", false) == true) {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
 
         setContentView(R.layout.activity_lock)
         instanceRef = java.lang.ref.WeakReference(this)
@@ -144,7 +147,7 @@ class LockActivity : Activity() {
         isVisible = false
         handler.removeCallbacks(ticker)
         super.onPause()
-        if (Prefs.locked && !isFinishing && !isChangingConfigurations) {
+        if (Prefs.locked && !isFinishing && !isChangingConfigurations && isScreenOn()) {
             handler.removeCallbacks(relaunch)
             handler.postDelayed(relaunch, 700)
         }
@@ -158,7 +161,7 @@ class LockActivity : Activity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Prefs.locked) handler.postDelayed(relaunch, 400)
+        if (Prefs.locked && isScreenOn()) handler.postDelayed(relaunch, 400)
     }
 
     @Deprecated("Deprecated in Java")

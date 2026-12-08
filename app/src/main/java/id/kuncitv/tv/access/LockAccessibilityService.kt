@@ -37,7 +37,7 @@ class LockAccessibilityService : AccessibilityService() {
                 Prefs.lastForeground = pkg
             }
 
-            if (Prefs.locked && pkg != packageName && !isSystem) {
+            if (Prefs.locked && pkg != packageName && !isSystem && Status.isScreenOn(this)) {
                 if (!id.kuncitv.tv.LockActivity.isVisible) {
                     DeviceControl.showLock(this)
                 }
