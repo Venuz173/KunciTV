@@ -100,6 +100,11 @@ class LockActivity : Activity() {
 
         findViewById<Button>(R.id.btnDel).setOnClickListener { deleteDigit() }
         findViewById<Button>(R.id.btnOk).setOnClickListener { submit() }
+        findViewById<Button>(R.id.btnPowerOff).setOnClickListener {
+            if (!DeviceControl.screenOff(this)) {
+                hint("Aktifkan Admin Perangkat di KunciTV agar tombol Matikan Layar TV bisa dipakai.")
+            }
+        }
         findViewById<Button>(R.id.btn1).requestFocus()
 
         updateDots()

@@ -67,8 +67,23 @@
                     android:paddingRight="14dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="v1.2.3"
+                    android:text="v1.2.4"
                     android:textColor="@color/muted"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnNetNormal"
+                    style="@style/TvButtonAccent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:minHeight="42dp"
+                    android:minWidth="0dp"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
+                    android:text="Internet Normal (PIN)"
                     android:textSize="13sp" />
 
                 <Button
@@ -76,13 +91,15 @@
                     style="@style/TvButtonRed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
                     android:minHeight="42dp"
-                    android:minWidth="120dp"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="16dp"
+                    android:minWidth="0dp"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
                     android:text="Cek Update"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <TextView
@@ -161,14 +178,6 @@
                     android:text="Memuat status…"
                     android:textColor="@color/text"
                     android:textSize="13sp" />
-
-                <Button
-                    android:id="@+id/btnNetNormal"
-                    style="@style/TvButtonAccent"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="Internet Normal (PIN)" />
             </LinearLayout>
 
             <!-- 1. TOKEN -->
