@@ -1,15 +1,17 @@
 package id.kuncitv.tv.service
 
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import id.kuncitv.tv.Prefs
 import id.kuncitv.tv.core.BotController
@@ -70,15 +72,22 @@ class BotService : Service() {
     @Volatile
     private var active = false
 
+    @Volatile
+    private var currentApi: TelegramApi? = null
+
     private var wakeLock: PowerManager.WakeLock? = null
+    private var netCallback: ConnectivityManager.NetworkCallback? = null
+    private var createdAt = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        createdAt = SystemClock.elapsedRealtime()
         startForegroundCompat()
         acquireWakeLock()
+        registerNetworkCallback()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -136,6 +145,7 @@ class BotService : Service() {
     private fun pollLoop() {
         var cachedToken = ""
         var api: TelegramApi? = null
+        var failStreak = 0
 
         while (active) {
             try {
@@ -147,14 +157,22 @@ class BotService : Service() {
                 if (api == null || token != cachedToken) {
                     cachedToken = token
                     api = TelegramApi(token)
+                    currentApi = api
                 }
 
-                val updates = api.getUpdates(Prefs.updateOffset, 40)
+                val updates = api.getUpdates(Prefs.updateOffset, 20)
                 if (updates == null) {
-                    // Invalid token / no network: do not hammer the API.
-                    sleep(10_000)
+                    failStreak = (failStreak + 1).coerceAtMost(4)
+                    val backoffMs = when (failStreak) {
+                        1 -> 1_500L
+                        2 -> 3_000L
+                        3 -> 5_000L
+                        else -> 10_000L
+                    }
+                    sleep(backoffMs)
                     continue
                 }
+                failStreak = 0
                 Prefs.lastBotOk = System.currentTimeMillis()
 
                 for (u in updates) {
@@ -170,10 +188,10 @@ class BotService : Service() {
                     }
                 }
 
-                if (updates.isEmpty()) sleep(1200)
+                if (updates.isEmpty()) sleep(100)
             } catch (t: Throwable) {
                 Log.w(TAG, "poll loop: ${t.message}")
-                sleep(5000)
+                sleep(2000)
             }
         }
     }
@@ -197,8 +215,44 @@ class BotService : Service() {
         }
     }
 
+    private fun registerNetworkCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+        try {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    // Ignore the immediate initial callback right after service creation.
+                    if (SystemClock.elapsedRealtime() - createdAt > 3_000L) {
+                        currentApi?.abortPoll()
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    currentApi?.abortPoll()
+                }
+            }
+            cm.registerDefaultNetworkCallback(cb)
+            netCallback = cb
+        } catch (t: Throwable) {
+            Log.w(TAG, "registerNetworkCallback failed: ${t.message}")
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        val cb = netCallback ?: return
+        netCallback = null
+        try {
+            getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(cb)
+        } catch (t: Throwable) {
+            // ignore
+        }
+    }
+
     private fun shutdown() {
         active = false
+        unregisterNetworkCallback()
+        currentApi?.abortPoll()
+        currentApi = null
         try {
             pollThread?.interrupt()
             guardThread?.interrupt()
@@ -224,6 +278,9 @@ class BotService : Service() {
 
     override fun onDestroy() {
         active = false
+        unregisterNetworkCallback()
+        currentApi?.abortPoll()
+        currentApi = null
         try {
             pollThread?.interrupt()
             guardThread?.interrupt()

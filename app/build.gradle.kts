@@ -11,8 +11,8 @@ android {
         applicationId = "id.kuncitv.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.2.4"
+        versionCode = 13
+        versionName = "1.2.5"
 
         vectorDrawables.useSupportLibrary = true
     }

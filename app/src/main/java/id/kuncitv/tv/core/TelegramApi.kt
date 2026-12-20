@@ -24,14 +24,31 @@ data class TgButton(val text: String, val data: String)
  */
 class TelegramApi(private val token: String) {
 
+    @Volatile
+    private var activePollConn: HttpURLConnection? = null
+
     private val base: String
         get() = "https://api.telegram.org/bot$token"
 
+    /** Interrupt an in-flight getUpdates socket (e.g. on WiFi/VPN switch or shutdown). */
+    fun abortPoll() {
+        val conn = activePollConn
+        activePollConn = null
+        if (conn != null) {
+            Thread({
+                try {
+                    conn.disconnect()
+                } catch (ignored: Throwable) {
+                }
+            }, "kuncitv-abort").start()
+        }
+    }
+
     /** @return updates, or null when the request/API call failed (invalid token, offline, …). */
-    fun getUpdates(offset: Long, timeoutSec: Int = 40): List<TgUpdate>? {
+    fun getUpdates(offset: Long, timeoutSec: Int = 20): List<TgUpdate>? {
         val url = "$base/getUpdates?offset=$offset&timeout=$timeoutSec" +
             "&allowed_updates=%5B%22message%22%2C%22callback_query%22%5D"
-        val raw = request(url, null, timeoutSec + 20) ?: return null
+        val raw = request(url, null, timeoutSec + 6, isPoll = true) ?: return null
         val root = try {
             JSONObject(raw)
         } catch (t: Throwable) {
@@ -86,7 +103,7 @@ class TelegramApi(private val token: String) {
         if (keyboard != null) {
             body.put("reply_markup", JSONObject().put("inline_keyboard", keyboardJson(keyboard)))
         }
-        val raw = request("$base/sendMessage", body.toString(), 25) ?: return false
+        val raw = request("$base/sendMessage", body.toString(), 15) ?: return false
         return try {
             JSONObject(raw).optBoolean("ok")
         } catch (t: Throwable) {
@@ -108,7 +125,7 @@ class TelegramApi(private val token: String) {
         if (keyboard != null) {
             body.put("reply_markup", JSONObject().put("inline_keyboard", keyboardJson(keyboard)))
         }
-        val raw = request("$base/editMessageText", body.toString(), 25) ?: return false
+        val raw = request("$base/editMessageText", body.toString(), 15) ?: return false
         return try {
             JSONObject(raw).optBoolean("ok")
         } catch (t: Throwable) {
@@ -120,7 +137,7 @@ class TelegramApi(private val token: String) {
         if (callbackId.isBlank()) return false
         val body = JSONObject().put("callback_query_id", callbackId)
         if (!text.isNullOrBlank()) body.put("text", text.take(190))
-        val raw = request("$base/answerCallbackQuery", body.toString(), 15) ?: return false
+        val raw = request("$base/answerCallbackQuery", body.toString(), 10) ?: return false
         return try {
             JSONObject(raw).optBoolean("ok")
         } catch (t: Throwable) {
@@ -140,32 +157,43 @@ class TelegramApi(private val token: String) {
         return arr
     }
 
-    private fun request(urlStr: String, body: String?, readTimeoutSec: Int): String? {
+    private fun request(
+        urlStr: String,
+        body: String?,
+        readTimeoutSec: Int,
+        isPoll: Boolean = false
+    ): String? {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
+                connectTimeout = 8_000
                 readTimeout = readTimeoutSec * 1000
                 requestMethod = if (body == null) "GET" else "POST"
+                setRequestProperty("Connection", "keep-alive")
                 if (body != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 }
             }
+            if (isPoll) activePollConn = conn
             if (body != null) {
                 conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            // Fully reading and closing the stream returns the live TLS socket to the
+            // HTTP keep-alive pool instead of tearing it down on every request.
             stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
         } catch (t: Throwable) {
             Log.w(TAG, "request error: ${t.message}")
-            null
-        } finally {
             try {
                 conn?.disconnect()
-            } catch (t: Throwable) {
-                // ignore
+            } catch (ignored: Throwable) {
+            }
+            null
+        } finally {
+            if (isPoll && activePollConn === conn) {
+                activePollConn = null
             }
         }
     }
