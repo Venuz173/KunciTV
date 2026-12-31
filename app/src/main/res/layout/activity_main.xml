@@ -67,7 +67,7 @@
                     android:paddingRight="14dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="v1.2.5"
+                    android:text="v1.3.0"
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
 
@@ -378,20 +378,58 @@
                     android:text="Baterai Bebas" />
             </LinearLayout>
 
-            <Button
-                android:id="@+id/btnVpn"
-                style="@style/TvButton"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Siapkan Izin VPN (fitur jeda internet)" />
+                android:orientation="horizontal">
 
-            <!-- 5. DEVICE OWNER -->
+                <Button
+                    android:id="@+id/btnUsageAccess"
+                    style="@style/TvButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Izin Akses Penggunaan" />
+
+                <Button
+                    android:id="@+id/btnVpn"
+                    style="@style/TvButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="Siapkan Izin VPN" />
+            </LinearLayout>
+
+            <!-- 5. APLIKASI DIIZINKAN SAAT TERKUNCI -->
             <TextView
                 style="@style/SectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="5. Device Owner (kunci paling kuat)" />
+                android:text="5. Aplikasi Diizinkan Saat Terkunci" />
+
+            <TextView
+                android:id="@+id/tvAllowedApps"
+                style="@style/BodyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Belum ada aplikasi diizinkan." />
+
+            <Button
+                android:id="@+id/btnAllowedApps"
+                style="@style/TvButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Pilih Aplikasi Diizinkan" />
+
+            <!-- 6. DEVICE OWNER -->
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="6. Device Owner (kunci paling kuat)" />
 
             <TextView
                 android:id="@+id/tvOwner"
@@ -408,12 +446,12 @@
                 android:layout_marginTop="10dp"
                 android:text="Cara Aktifkan Device Owner" />
 
-            <!-- 6. AKSI -->
+            <!-- 7. AKSI -->
             <TextView
                 style="@style/SectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="6. Uji Coba" />
+                android:text="7. Uji Coba" />
 
             <LinearLayout
                 android:layout_width="match_parent"

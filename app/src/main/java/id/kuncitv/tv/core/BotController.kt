@@ -1,13 +1,10 @@
 package id.kuncitv.tv.core
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
 import android.util.Log
+import id.kuncitv.tv.LockActivity
 import id.kuncitv.tv.Prefs
 import id.kuncitv.tv.service.BotService
-import id.kuncitv.tv.service.NetGuardVpnService
 
 object BotController {
     private const val TAG = "BotController"
@@ -29,6 +26,7 @@ object BotController {
         "🌙 /jadwal 21:00-06:00 — kunci otomatis tiap malam\n" +
         "🌙 /jadwal off — matikan jadwal\n" +
         "📱 /apps — daftar aplikasi terpasang di TV\n" +
+        "✅ /izin — pilih aplikasi yang diizinkan saat TV terkunci\n" +
         "🛡 /protect on|off — cegah aplikasi dilepas\n" +
         "⬆️ /update — cek pembaruan KunciTV\n" +
         "👥 /akun — daftar akun Telegram terhubung\n" +
@@ -70,6 +68,9 @@ object BotController {
             listOf(
                 TgButton("📱 Aplikasi", "apps"),
                 TgButton("🌙 Jadwal", "sched")
+            ),
+            listOf(
+                TgButton("✅ Aplikasi Diizinkan", "allow_menu")
             ),
             listOf(
                 TgButton("🌙 Matikan Layar", "screenoff"),
@@ -197,6 +198,21 @@ object BotController {
             "jadwal", "schedule" -> handleSchedule(ctx, api, chatId, parts)
 
             "apps", "aplikasi" -> sendApps(ctx, chatId)
+
+            "izin", "allow", "whitelist" -> {
+                val arg = parts.getOrNull(1)?.lowercase()
+                if (arg in setOf("off", "reset", "hapus", "clear")) {
+                    Prefs.clearAllowedApps()
+                    DeviceControl.syncLockTaskPackages(ctx)
+                    if (Prefs.locked && !id.kuncitv.tv.LockActivity.isVisible) {
+                        DeviceControl.showLock(ctx)
+                    }
+                    replyPanel(ctx, api, chatId, "🗑 Semua aplikasi diizinkan dihapus.")
+                } else {
+                    val (msg, kb) = buildAllowedAppsMenu(ctx, 0)
+                    api.sendMessage(chatId, msg, kb)
+                }
+            }
 
             "ortu", "nama" -> {
                 val name = text.substringAfter(' ', "").trim()
@@ -370,6 +386,81 @@ object BotController {
                 api.sendMessage(u.chatId, scheduleHelp())
                 return
             }
+            data == "allow_menu" -> {
+                api.answerCallback(callbackId, "Aplikasi diizinkan")
+                val (msg, kb) = buildAllowedAppsMenu(ctx, 0)
+                if (u.messageId > 0L) {
+                    api.editMessage(u.chatId, u.messageId, msg, kb)
+                } else {
+                    api.sendMessage(u.chatId, msg, kb)
+                }
+                return
+            }
+            data.startsWith("allow_p:") -> {
+                val page = data.substringAfter(':').toIntOrNull() ?: 0
+                api.answerCallback(callbackId, "Halaman ${page + 1}")
+                val (msg, kb) = buildAllowedAppsMenu(ctx, page)
+                if (u.messageId > 0L) {
+                    api.editMessage(u.chatId, u.messageId, msg, kb)
+                } else {
+                    api.sendMessage(u.chatId, msg, kb)
+                }
+                return
+            }
+            data.startsWith("allow_t:") -> {
+                val segs = data.split(':')
+                val page = segs.getOrNull(1)?.toIntOrNull() ?: 0
+                val idx = segs.getOrNull(2)?.toIntOrNull()
+                val apps = AllowedApps.listLaunchableApps(ctx)
+                val target = if (idx != null && idx in apps.indices) apps[idx] else null
+                if (target != null) {
+                    val added = Prefs.toggleAllowedApp(target.packageName)
+                    DeviceControl.syncLockTaskPackages(ctx)
+                    if (!added && Prefs.locked && !id.kuncitv.tv.LockActivity.isVisible &&
+                        !AllowedApps.shouldKeepUnlockedForAllowedApp(ctx)
+                    ) {
+                        DeviceControl.showLock(ctx)
+                    }
+                    api.answerCallback(
+                        callbackId,
+                        if (added) "✅ ${target.label} diizinkan" else "⬜ ${target.label} dicabut"
+                    )
+                } else {
+                    api.answerCallback(callbackId, "Daftar berubah, memuat ulang…")
+                }
+                val (msg, kb) = buildAllowedAppsMenu(ctx, page)
+                if (u.messageId > 0L) {
+                    api.editMessage(u.chatId, u.messageId, msg, kb)
+                } else {
+                    api.sendMessage(u.chatId, msg, kb)
+                }
+                return
+            }
+            data == "allow_clear" -> {
+                Prefs.clearAllowedApps()
+                DeviceControl.syncLockTaskPackages(ctx)
+                if (Prefs.locked && !id.kuncitv.tv.LockActivity.isVisible) {
+                    DeviceControl.showLock(ctx)
+                }
+                api.answerCallback(callbackId, "🗑 Semua izin aplikasi dihapus")
+                val (msg, kb) = buildAllowedAppsMenu(ctx, 0)
+                if (u.messageId > 0L) {
+                    api.editMessage(u.chatId, u.messageId, msg, kb)
+                } else {
+                    api.sendMessage(u.chatId, msg, kb)
+                }
+                return
+            }
+            data == "allow_back" -> {
+                api.answerCallback(callbackId, "Panel utama")
+                val (text, keyboard) = panel(ctx)
+                if (u.messageId > 0L) {
+                    api.editMessage(u.chatId, u.messageId, text, keyboard)
+                } else {
+                    api.sendMessage(u.chatId, text, keyboard)
+                }
+                return
+            }
         }
 
         val toast = perform(ctx, data)
@@ -537,42 +628,80 @@ object BotController {
         "Matikan: /jadwal off\n\n" +
         "Saat jadwal aktif, TV otomatis terkunci di jam mulai dan terbuka di jam selesai."
 
-    private fun sendApps(ctx: Context, chatId: Long) {
-        val api = Telegram.api(ctx) ?: return
-        val pm = ctx.packageManager
-        val found = LinkedHashMap<String, String>()
+    private fun buildAllowedAppsMenu(ctx: Context, requestedPage: Int): Pair<String, List<List<TgButton>>> {
+        val apps = AllowedApps.listLaunchableApps(ctx)
+        val allowed = Prefs.allowedApps
+        val pageSize = 8
+        val totalPages = if (apps.isEmpty()) 1 else ((apps.size - 1) / pageSize) + 1
+        val page = requestedPage.coerceIn(0, totalPages - 1)
 
-        val intents = listOf(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER),
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        )
-        for (intent in intents) {
-            val list: List<ResolveInfo> = try {
-                pm.queryIntentActivities(intent, 0)
-            } catch (t: Throwable) {
-                emptyList()
-            }
-            for (ri in list) {
-                val pkg = ri.activityInfo?.packageName ?: continue
-                if (pkg == ctx.packageName) continue
-                found[pkg] = try {
-                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                } catch (t: Throwable) {
-                    pkg
-                }
-            }
+        val sb = StringBuilder("✅ APLIKASI DIIZINKAN SAAT TERKUNCI\n\n")
+        val allowedLabels = apps.filter { it.packageName in allowed }.map { it.label }
+        if (allowedLabels.isEmpty()) {
+            sb.append("Saat ini: belum ada aplikasi diizinkan.\n")
+        } else {
+            sb.append("Diizinkan (${allowedLabels.size}): ")
+            sb.append(allowedLabels.joinToString(", "))
+            sb.append("\n")
         }
 
+        sb.append("\n")
+        when {
+            Status.isDeviceOwner(ctx) ->
+                sb.append("👑 Mode Device Owner aktif — aplikasi diizinkan berjalan aman di dalam kiosk.\n")
+            Status.hasUsageStats(ctx) ->
+                sb.append("📊 Akses Penggunaan aktif — TV tetap terkunci otomatis jika keluar ke aplikasi lain (tanpa Device Owner).\n")
+            else ->
+                sb.append("⚠️ Agar bisa dipakai tanpa Device Owner, aktifkan “Izin Akses Penggunaan” di aplikasi KunciTV di TV (atau ADB: adb shell appops set ${ctx.packageName} GET_USAGE_STATS allow).\n")
+        }
+
+        if (apps.isEmpty()) {
+            sb.append("\n(Tidak ada aplikasi terpasang yang bisa dipilih.)")
+        } else {
+            sb.append("\nKetuk aplikasi untuk mengizinkan / mencabut (Hal ${page + 1}/$totalPages):")
+        }
+
+        val rows = ArrayList<List<TgButton>>()
+        val start = page * pageSize
+        val end = (start + pageSize).coerceAtMost(apps.size)
+        for (i in start until end) {
+            val app = apps[i]
+            val mark = if (app.packageName in allowed) "✅" else "⬜"
+            val label = "$mark ${app.label.take(36)}"
+            rows.add(listOf(TgButton(label, "allow_t:$page:$i")))
+        }
+
+        if (totalPages > 1) {
+            val nav = ArrayList<TgButton>()
+            if (page > 0) nav.add(TgButton("⬅️ Sebelumnya", "allow_p:${page - 1}"))
+            if (page + 1 < totalPages) nav.add(TgButton("Berikutnya ➡️", "allow_p:${page + 1}"))
+            if (nav.isNotEmpty()) rows.add(nav)
+        }
+
+        val footer = ArrayList<TgButton>()
+        if (allowed.isNotEmpty()) footer.add(TgButton("🗑 Hapus Semua", "allow_clear"))
+        footer.add(TgButton("⬅️ Panel", "allow_back"))
+        rows.add(footer)
+
+        return sb.toString() to rows
+    }
+
+    private fun sendApps(ctx: Context, chatId: Long) {
+        val api = Telegram.api(ctx) ?: return
+        val apps = AllowedApps.listLaunchableApps(ctx)
+        val allowed = Prefs.allowedApps
+
         val sb = StringBuilder("📱 Aplikasi terpasang di TV:\n\n")
-        for ((pkg, label) in found.entries.sortedBy { it.value.lowercase() }) {
-            val line = "• $label\n   $pkg\n"
+        for (app in apps) {
+            val tag = if (app.packageName in allowed) " ✅" else ""
+            val line = "• ${app.label}$tag\n   ${app.packageName}\n"
             if (sb.length + line.length > 3600) {
                 sb.append("…dan lainnya.\n")
                 break
             }
             sb.append(line)
         }
-        if (found.isEmpty()) sb.append("(tidak ada aplikasi yang bisa diluncurkan)")
+        if (apps.isEmpty()) sb.append("(tidak ada aplikasi yang bisa diluncurkan)")
         api.sendMessage(chatId, sb.toString())
     }
 }

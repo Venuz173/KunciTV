@@ -203,7 +203,8 @@ class BotService : Service() {
             } catch (t: Throwable) {
                 Log.w(TAG, "guard tick: ${t.message}")
             }
-            sleep(2000)
+            val interval = if (Prefs.locked && Prefs.allowedApps.isNotEmpty()) 1000L else 2000L
+            sleep(interval)
         }
     }
 

@@ -25,15 +25,18 @@ object DeviceControl {
 
     // ---------------- Lock ----------------
     fun lock(ctx: Context, reason: String, until: Long = 0L, source: String = "manual") {
+        AllowedApps.clearSession()
         Prefs.locked = true
         Prefs.lockUntil = until
         Prefs.lockSource = source
         Prefs.lockReason = reason
+        syncLockTaskPackages(ctx)
         showLock(ctx)
         Notify.update(ctx)
     }
 
     fun unlock(ctx: Context, minutes: Int = 0) {
+        AllowedApps.clearSession()
         Prefs.locked = false
         Prefs.lockUntil = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L
         Prefs.lockSource = if (minutes > 0) "timer" else "manual"
@@ -127,7 +130,7 @@ object DeviceControl {
         try {
             val dpm = ctx.getSystemService(DevicePolicyManager::class.java)
             val admin = ComponentName(ctx, AdminReceiver::class.java)
-            dpm.setLockTaskPackages(admin, arrayOf(ctx.packageName))
+            syncLockTaskPackages(ctx)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 // Allow TV remote Power button / Power-off dialog even while in kiosk lock.
                 dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS)
@@ -139,6 +142,18 @@ object DeviceControl {
             }
         } catch (t: Throwable) {
             Log.w(TAG, "applyOwnerSetup failed: ${t.message}")
+        }
+    }
+
+    fun syncLockTaskPackages(ctx: Context) {
+        if (!isDeviceOwner(ctx)) return
+        try {
+            val dpm = ctx.getSystemService(DevicePolicyManager::class.java)
+            val admin = ComponentName(ctx, AdminReceiver::class.java)
+            val pkgs = (listOf(ctx.packageName) + Prefs.allowedApps).distinct().toTypedArray()
+            dpm.setLockTaskPackages(admin, pkgs)
+        } catch (t: Throwable) {
+            Log.w(TAG, "syncLockTaskPackages failed: ${t.message}")
         }
     }
 
@@ -194,6 +209,9 @@ object DeviceControl {
 
     fun writeSettingsIntent(ctx: Context): Intent =
         Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+
+    fun usageAccessIntent(): Intent =
+        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
 
     fun batteryIntent(ctx: Context): Intent =
         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))

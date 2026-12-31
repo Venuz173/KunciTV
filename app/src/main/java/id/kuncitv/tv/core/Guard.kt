@@ -48,12 +48,15 @@ object Guard {
             }
         }
 
-        // 4. Keep the lock screen on top while the TV screen is awake (never wake a sleeping/turning-off TV)
+        // 4. Keep the lock screen on top while the TV screen is awake (never wake a sleeping/turning-off TV),
+        //    unless the user is currently inside an allowed app under active enforcement.
         if (Prefs.locked && !LockActivity.isVisible && Status.isScreenOn(ctx)) {
-            val elapsed = SystemClock.elapsedRealtime()
-            if (elapsed - lastLaunch > 1500) {
-                lastLaunch = elapsed
-                DeviceControl.showLock(ctx)
+            if (!AllowedApps.shouldKeepUnlockedForAllowedApp(ctx)) {
+                val elapsed = SystemClock.elapsedRealtime()
+                if (elapsed - lastLaunch > 1500) {
+                    lastLaunch = elapsed
+                    DeviceControl.showLock(ctx)
+                }
             }
         }
     }

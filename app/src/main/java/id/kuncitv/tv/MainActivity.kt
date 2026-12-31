@@ -19,6 +19,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import id.kuncitv.tv.core.AllowedApps
 import id.kuncitv.tv.core.DeviceControl
 import id.kuncitv.tv.core.NetGuard
 import id.kuncitv.tv.core.Status
@@ -32,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var tvStatus: TextView
     private lateinit var tvPairing: TextView
     private lateinit var tvPermStatus: TextView
+    private lateinit var tvAllowedApps: TextView
     private lateinit var tvOwner: TextView
     private lateinit var tvLog: TextView
     private lateinit var tvVersion: TextView
@@ -108,6 +110,7 @@ class MainActivity : Activity() {
         tvStatus = findViewById(R.id.tvStatus)
         tvPairing = findViewById(R.id.tvPairing)
         tvPermStatus = findViewById(R.id.tvPermStatus)
+        tvAllowedApps = findViewById(R.id.tvAllowedApps)
         tvOwner = findViewById(R.id.tvOwner)
         tvLog = findViewById(R.id.tvLog)
         tvVersion = findViewById(R.id.tvVersion)
@@ -151,7 +154,9 @@ class MainActivity : Activity() {
             }
         }
 
+        findViewById<Button>(R.id.btnUsageAccess).setOnClickListener { openUsageAccess() }
         findViewById<Button>(R.id.btnVpn).setOnClickListener { prepareVpn() }
+        findViewById<Button>(R.id.btnAllowedApps).setOnClickListener { showAllowedAppsDialog() }
 
         findViewById<Button>(R.id.btnOwnerHelp).setOnClickListener { showOwnerHelp() }
 
@@ -244,6 +249,86 @@ class MainActivity : Activity() {
                 } else {
                     toast("PIN salah. Internet TV tetap dijeda.")
                 }
+            }
+            .show()
+    }
+
+    private fun openUsageAccess() {
+        val candidates = listOf(
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")),
+            DeviceControl.usageAccessIntent()
+        )
+        for (intent in candidates) {
+            try {
+                startActivity(intent)
+                return
+            } catch (ignored: Throwable) {
+                // try next
+            }
+        }
+        showUsageAccessHelp()
+    }
+
+    private fun showUsageAccessHelp() {
+        val text = """
+            Firmware Android TV ini tidak menyediakan halaman "Izin Akses Penggunaan".
+
+            Izin ini dipakai agar fitur Aplikasi Diizinkan Saat Terkunci tetap aman tanpa Device Owner (TV otomatis terkunci lagi begitu anak keluar dari aplikasi yang diizinkan).
+
+            Aktifkan sekali lewat ADB:
+
+               adb shell appops set $packageName GET_USAGE_STATS allow
+        """.trimIndent()
+
+        AlertDialog.Builder(this)
+            .setTitle("Izin Akses Penggunaan di Android TV")
+            .setMessage(text)
+            .setPositiveButton("Tutup", null)
+            .setNeutralButton("Buka Info Aplikasi") { _, _ ->
+                openSafely(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
+                    "Info aplikasi"
+                )
+            }
+            .show()
+    }
+
+    private fun showAllowedAppsDialog() {
+        val apps = AllowedApps.listLaunchableApps(this)
+        if (apps.isEmpty()) {
+            toast("Tidak ada aplikasi lain yang ditemukan di TV.")
+            return
+        }
+
+        val currentAllowed = Prefs.allowedApps
+        val labels = apps.map { it.label }.toTypedArray()
+        val checked = BooleanArray(apps.size) { apps[it].packageName in currentAllowed }
+
+        AlertDialog.Builder(this)
+            .setTitle("Aplikasi Diizinkan Saat Terkunci")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setNeutralButton("Hapus Semua") { _, _ ->
+                Prefs.clearAllowedApps()
+                DeviceControl.syncLockTaskPackages(this)
+                toast("Daftar aplikasi diizinkan dikosongkan.")
+                refreshUi()
+            }
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Simpan") { _, _ ->
+                val selected = LinkedHashSet<String>()
+                for (i in apps.indices) {
+                    if (checked[i]) selected.add(apps[i].packageName)
+                }
+                Prefs.allowedApps = selected
+                DeviceControl.syncLockTaskPackages(this)
+                if (selected.isNotEmpty() && !AllowedApps.canEnforce(this)) {
+                    toast("Tersimpan (${selected.size}). Aktifkan Izin Akses Penggunaan agar bisa dipakai tanpa Device Owner.")
+                } else {
+                    toast("Aplikasi diizinkan disimpan (${selected.size}).")
+                }
+                refreshUi()
             }
             .show()
     }
@@ -399,7 +484,22 @@ class MainActivity : Activity() {
             append("\n")
             append(if (Status.canWriteSettings(this@MainActivity)) "✅ Ubah setelan" else "❌ Ubah setelan")
             append("   ")
+            append(if (Status.hasUsageStats(this@MainActivity)) "✅ Akses penggunaan" else "❌ Akses penggunaan")
+            append("   ")
             append(if (Prefs.isDefaultPin()) "✅ PIN (default 0000)" else "✅ PIN")
+        }
+
+        val allowed = AllowedApps.listAllowedLaunchableApps(this)
+        val enforceNote = when {
+            Status.isDeviceOwner(this) -> "Siap dipakai (mode Device Owner)."
+            Status.hasUsageStats(this) -> "Siap dipakai tanpa Device Owner (via Akses Penggunaan)."
+            else -> "Aktifkan Izin Akses Penggunaan (tombol di atas) atau Device Owner agar aplikasi diizinkan bisa dibuka saat terkunci."
+        }
+        tvAllowedApps.text = if (allowed.isEmpty()) {
+            "Belum ada aplikasi diizinkan. Bisa diatur di sini atau lewat Telegram (/izin).\n$enforceNote"
+        } else {
+            val names = allowed.joinToString(", ") { it.label }
+            "Diizinkan (${allowed.size}): $names\n$enforceNote"
         }
 
         tvOwner.text = if (Status.isDeviceOwner(this)) {

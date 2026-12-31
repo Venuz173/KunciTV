@@ -47,7 +47,8 @@ guard loop** dan mengembalikan layar kunci setiap kali anak mencoba keluar.
 | **Kontrol dari mana saja** | Bot Telegram long-polling. Tidak perlu IP publik, port forwarding, atau server sendiri. |
 | **Nama & pesan orang tua** | Tampilkan nama orang tua dan pesan khusus di layar kunci TV (atur dari TV atau `/ortu` & `/pesan`). |
 | **Timer & jadwal tidur** | Tombol cepat **Buka 30 / 60 menit** lalu terkunci otomatis, serta jadwal harian mis. `21:00-06:00`. |
-| **Jeda internet (VPN lokal)** | Memutus internet aplikasi lain (30 menit atau seterusnya/TV offline) sementara bot tetap online. Bisa dinormalkan dari Telegram atau langsung di TV memakai PIN. |
+| **Aplikasi diizinkan saat terkunci** | Izinkan aplikasi tertentu (mis. YouTube Kids / Quran TV) dibuka langsung dari layar kunci via `/izin` atau menu TV. Mendukung mode Device Owner (kiosk) maupun **tanpa Device Owner** (via Akses Penggunaan). |
+| **Jeda internet (VPN lokal)** | Memutus internet aplikasi lain (30 menit atau seterusnya/TV offline) sementara bot tetap online. Konsisten ikut memblokir aplikasi yang diizinkan saat aktif. Bisa dinormalkan dari Telegram atau langsung di TV memakai PIN. |
 | **PIN di remote** | Buka TV tanpa HP memakai D-pad atau tombol angka remote (PIN default awal `0000`). Salah 5x, jeda 30 detik. |
 | **Multi-akun Telegram** | Bisa dihubungkan ke 2 akun atau lebih (mis. Ibu & Bapak) memakai `/pair KODE` yang sama. |
 | **Cek update di aplikasi** | Periksa versi terbaru dari GitHub Releases dan unduh/pasang APK langsung dari TV (atau `/update`). |
@@ -64,13 +65,13 @@ guard loop** dan mengembalikan layar kunci setiap kali anak mencoba keluar.
 
 ### 2. Unduh & Pasang APK
 
-Unduh **`KunciTV-1.2.5.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
+Unduh **`KunciTV-1.3.0.apk`** langsung dari halaman **[GitHub Releases](https://github.com/Venuz173/KunciTV/releases/latest)**.
 
 Aktifkan dulu **Opsi Pengembang -> Debugging ADB** di TV, lalu pasang lewat ADB:
 
 ```bash
 adb connect 192.168.1.50:5555
-adb install -r KunciTV-1.2.5.apk
+adb install -r KunciTV-1.3.0.apk
 ```
 
 Atau jalankan skrip otomatis (connect + install + Device Owner):
@@ -99,6 +100,7 @@ Buka **KunciTV** -> isi token bot -> simpan **PIN** -> isi **Nama & Pesan Orang 
 
 - **Admin Perangkat**
 - **Overlay** (tampil di atas aplikasi lain)
+- **Izin Akses Penggunaan** (opsional, untuk membuka **Aplikasi Diizinkan Saat Terkunci** tanpa Device Owner; jika menu tidak ada di TV bisa lewat `adb shell appops set id.kuncitv.tv GET_USAGE_STATS allow`)
 - **Siapkan Izin VPN** (sekali saja, untuk fitur jeda internet)
 - **Izin Ubah Setelan** (opsional, hanya untuk `/cerah`; lihat bagian Pemecahan Masalah jika menu tidak ada di TV)
 - **Izin Notifikasi & Baterai Bebas** (opsional, agar layanan tidak dimatikan sistem)
@@ -136,6 +138,7 @@ Untuk menambahkan HP kedua (mis. Ibu/Bapak), cukup kirim `/pair KODE` yang sama 
 | `/jadwal 21:00-06:00` | Kunci otomatis tiap malam |
 | `/jadwal off` | Matikan jadwal |
 | `/apps` | Daftar aplikasi terpasang di TV |
+| `/izin` | Pilih aplikasi yang diizinkan saat TV terkunci (`/izin reset` untuk hapus semua) |
 | `/protect on\|off` | Cegah / izinkan uninstall (Device Owner) |
 | `/update` | Cek versi terbaru KunciTV di GitHub Releases |
 | `/akun` | Lihat daftar akun Telegram yang terhubung |

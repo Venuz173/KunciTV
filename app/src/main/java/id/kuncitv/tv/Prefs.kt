@@ -196,6 +196,31 @@ object Prefs {
         get() = (p().getStringSet("blocked_apps", emptySet()) ?: emptySet()).toMutableSet()
         set(v) = p().edit().putStringSet("blocked_apps", v).apply()
 
+    // ---------- Allowed apps while locked ----------
+    var allowedApps: Set<String>
+        get() = LinkedHashSet(p().getStringSet("allowed_apps", emptySet()) ?: emptySet())
+        set(v) = p().edit().putStringSet("allowed_apps", LinkedHashSet(v)).apply()
+
+    fun isAppAllowed(pkg: String): Boolean = pkg.isNotBlank() && pkg in allowedApps
+
+    fun toggleAllowedApp(pkg: String): Boolean {
+        if (pkg.isBlank()) return false
+        val set = LinkedHashSet(allowedApps)
+        val added = if (set.contains(pkg)) {
+            set.remove(pkg)
+            false
+        } else {
+            set.add(pkg)
+            true
+        }
+        allowedApps = set
+        return added
+    }
+
+    fun clearAllowedApps() {
+        p().edit().remove("allowed_apps").apply()
+    }
+
     var uninstallBlocked: Boolean
         get() = p().getBoolean("uninstall_blocked", false)
         set(v) = p().edit().putBoolean("uninstall_blocked", v).apply()

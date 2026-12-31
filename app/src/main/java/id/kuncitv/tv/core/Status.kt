@@ -1,5 +1,6 @@
 package id.kuncitv.tv.core
 
+import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -11,6 +12,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import id.kuncitv.tv.BuildConfig
 import id.kuncitv.tv.Prefs
@@ -49,6 +51,19 @@ object Status {
 
     fun canWriteSettings(ctx: Context): Boolean = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Settings.System.canWrite(ctx) else true
+    } catch (t: Throwable) {
+        false
+    }
+
+    fun hasUsageStats(ctx: Context): Boolean = try {
+        val appOps = ctx.getSystemService(AppOpsManager::class.java)
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        }
+        mode == AppOpsManager.MODE_ALLOWED
     } catch (t: Throwable) {
         false
     }
@@ -215,9 +230,16 @@ object Status {
         sb.append("\n")
 
         sb.append("🪟 Overlay: ").append(yes(canDrawOverlays(ctx))).append("\n")
+        sb.append("📊 Akses Penggunaan: ").append(yes(hasUsageStats(ctx))).append("\n")
         sb.append("⚙️ Izin Setelan: ").append(yes(canWriteSettings(ctx))).append("\n")
         sb.append("👑 Device Owner: ").append(if (isDeviceOwner(ctx)) "✅ Aktif" else "❌ Belum").append("\n")
         sb.append("🛡 Admin: ").append(yes(isAdminActive(ctx))).append("\n")
+        val allowed = Prefs.allowedApps
+        if (allowed.isNotEmpty()) {
+            val labels = allowed.map { appLabel(ctx, it) }.sorted()
+            val preview = labels.take(4).joinToString(", ") + if (labels.size > 4) " +${labels.size - 4}" else ""
+            sb.append("✅ Aplikasi Diizinkan (${allowed.size}): ").append(preview).append("\n")
+        }
         if (Prefs.parentName.isNotBlank()) {
             sb.append("👤 Orang Tua: ").append(Prefs.parentName).append("\n")
         }

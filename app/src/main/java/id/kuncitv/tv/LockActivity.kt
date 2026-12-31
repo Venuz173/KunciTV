@@ -7,12 +7,17 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.text.TextUtils
 import android.util.Log
+import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
+import id.kuncitv.tv.core.AllowedApps
 import id.kuncitv.tv.core.DeviceControl
 import id.kuncitv.tv.core.Status
 import id.kuncitv.tv.core.Telegram
@@ -57,6 +62,9 @@ class LockActivity : Activity() {
     private lateinit var tvDate: TextView
     private lateinit var llParentMessage: View
     private lateinit var tvParentMessage: TextView
+    private lateinit var llAllowedAppsSection: View
+    private lateinit var llAllowedAppsRow: LinearLayout
+    private var renderedAllowedPkgs: Set<String> = emptySet()
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -95,6 +103,8 @@ class LockActivity : Activity() {
         tvDate = findViewById(R.id.tvDate)
         llParentMessage = findViewById(R.id.llParentMessage)
         tvParentMessage = findViewById(R.id.tvParentMessage)
+        llAllowedAppsSection = findViewById(R.id.llAllowedAppsSection)
+        llAllowedAppsRow = findViewById(R.id.llAllowedAppsRow)
 
         bindDigits()
 
@@ -126,6 +136,7 @@ class LockActivity : Activity() {
         super.onResume()
         isVisible = true
         instanceRef = java.lang.ref.WeakReference(this)
+        AllowedApps.clearSession()
         hideSystemUi()
 
         if (!Prefs.locked) {
@@ -135,6 +146,7 @@ class LockActivity : Activity() {
 
         if (DeviceControl.isDeviceOwner(this) && !kioskStarted) {
             try {
+                DeviceControl.syncLockTaskPackages(this)
                 startLockTask()
                 kioskStarted = true
             } catch (t: Throwable) {
@@ -144,6 +156,7 @@ class LockActivity : Activity() {
 
         updateInfo()
         updateDots()
+        refreshAllowedApps(force = true)
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
@@ -152,7 +165,9 @@ class LockActivity : Activity() {
         isVisible = false
         handler.removeCallbacks(ticker)
         super.onPause()
-        if (Prefs.locked && !isFinishing && !isChangingConfigurations && isScreenOn()) {
+        if (Prefs.locked && !isFinishing && !isChangingConfigurations && isScreenOn() &&
+            !AllowedApps.isInGracePeriod() && !AllowedApps.shouldKeepUnlockedForAllowedApp(this)
+        ) {
             handler.removeCallbacks(relaunch)
             handler.postDelayed(relaunch, 700)
         }
@@ -166,7 +181,11 @@ class LockActivity : Activity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Prefs.locked && isScreenOn()) handler.postDelayed(relaunch, 400)
+        if (Prefs.locked && isScreenOn() &&
+            !AllowedApps.isInGracePeriod() && !AllowedApps.shouldKeepUnlockedForAllowedApp(this)
+        ) {
+            handler.postDelayed(relaunch, 400)
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -309,6 +328,60 @@ class LockActivity : Activity() {
                 "Masukkan PIN, atau buka dari HP lewat Telegram."
             }
         }
+
+        refreshAllowedApps(force = false)
+    }
+
+    private fun refreshAllowedApps(force: Boolean) {
+        val current = Prefs.allowedApps
+        if (!force && current == renderedAllowedPkgs) return
+        renderedAllowedPkgs = current
+
+        llAllowedAppsRow.removeAllViews()
+        if (current.isEmpty()) {
+            llAllowedAppsSection.visibility = View.GONE
+            return
+        }
+
+        val apps = AllowedApps.listAllowedLaunchableApps(this)
+        if (apps.isEmpty()) {
+            llAllowedAppsSection.visibility = View.GONE
+            return
+        }
+
+        val dm = resources.displayMetrics
+        val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), dm).toInt() }
+
+        for (app in apps) {
+            val btn = Button(ContextThemeWrapper(this, R.style.TvButton), null, 0).apply {
+                text = app.label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                maxWidth = dp(180)
+                minWidth = 0
+                minHeight = dp(36)
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dp(36)
+                ).apply {
+                    marginStart = dp(4)
+                    marginEnd = dp(4)
+                }
+                setOnClickListener {
+                    if (!AllowedApps.canEnforce(this@LockActivity)) {
+                        hint("Aktifkan Izin Akses Penggunaan di KunciTV (atau Device Owner) agar aplikasi ini bisa dibuka saat terkunci.")
+                        return@setOnClickListener
+                    }
+                    if (!AllowedApps.launch(this@LockActivity, app.packageName)) {
+                        hint("Gagal membuka ${app.label}.")
+                    }
+                }
+            }
+            llAllowedAppsRow.addView(btn)
+        }
+        llAllowedAppsSection.visibility = View.VISIBLE
     }
 
     private fun isScreenOn(): Boolean {
